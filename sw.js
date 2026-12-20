@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hesabdar-pwa-flat-v2.0.0';
+const CACHE_NAME = 'hesabdar-pwa-v3.0.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -23,16 +23,22 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  // Never intercept GitHub API sync calls
+  if (url.hostname === 'api.github.com') return;
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-        }
-        return res;
-      }).catch(() => (event.request.mode === 'navigate' ? caches.match('./index.html') : undefined));
+      const networkFetch = fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => (event.request.mode === 'navigate' ? caches.match('./index.html') : cached));
+      return cached || networkFetch;
     })
   );
 });
