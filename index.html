@@ -1633,6 +1633,7 @@ textarea {
 
         <div class="section-header" style="margin-top:16px;">
           <h2 class="section-title">تاریخچه معاملات انجام‌شده</h2>
+          <button type="button" class="mini-pill" id="btn-export-bourse-csv">خروجی اکسل (CSV)</button>
         </div>
         <div id="bourse-trades-list" class="tx-list"></div>
       </main>
@@ -2008,10 +2009,10 @@ textarea {
         <button type="button" class="close-btn" data-close-modal="modal-bourse-import" aria-label="بستن">×</button>
       </div>
       <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
-        فایل CSV خروجی کارگزاری را انتخاب کنید یا جدول را مستقیم کپی و اینجا بچسبانید. ردیف‌های منقضی‌شده یا حذف‌شده (حجم انجام شده = ۰) به‌طور خودکار فیلتر می‌شوند.
+        فایل اکسل کارگزاری (.xlsx، .xls جدولی یا .csv) را انتخاب کنید یا جدول را مستقیم کپی و اینجا بچسبانید. سرستون‌ها به‌طور خودکار پیدا می‌شوند و ردیف‌های اضافی، منقضی‌شده (حجم انجام شده = ۰) و تکراری نادیده گرفته می‌شوند.
       </p>
       <div class="form-group">
-        <input type="file" id="bourse-import-file" accept=".csv,.tsv,.txt" class="field-input" />
+        <input type="file" id="bourse-import-file" accept=".xlsx,.xls,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain" class="field-input" />
       </div>
       <div class="form-group">
         <label class="field-label" for="bourse-import-text">یا متن CSV/جدول را اینجا بچسبانید</label>
@@ -3449,11 +3450,12 @@ function buildIcsReminder(task) {
 
 // ===== MODULE: bourse.js =====
 /**
- * Iranian Stock Market & Options (بورس و اختیار معامله) engine.
+ * Iranian Stock Market & Options (بورس و اختیار معامله) engine — v4.1
  * - Integer Rial arithmetic (zero float drift on money)
  * - Exact Tehran Stock Exchange / FaraBourse fee schedules (Stock, Fixed-Income ETF, Options)
- * - Brokerage Order/Trade report CSV/TSV parser filtering out unfilled (حجم انجام شده = 0) rows
- * - Weighted Average Cost (میانگین موزون) Realized & Unrealized P&L + Options contractSize=1000 lifecycle
+ * - Universal Offline Brokerage Importer: supports .xlsx (native ZIP+XML), HTML/XML .xls, CSV/TSV (UTF-8, UTF-16, Windows-1256)
+ * - Auto-discovers header row, ignores extra title/footer rows & extra columns, filters unfilled (حجم انجام شده = 0) and duplicate trades
+ * - Excel-friendly UTF-8 BOM CSV export
  */
 
 
@@ -3501,6 +3503,15 @@ const KNOWN_FIXED_INCOME_PREFIXES = [
   'دارا',
 ];
 
+function normalizeFa(str) {
+  return toEnglishDigits(String(str ?? ''))
+    .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function isOptionAsset(assetType) {
   return (
     assetType === BOURSE_ASSET_TYPES.CALL_OPTION ||
@@ -3509,12 +3520,12 @@ function isOptionAsset(assetType) {
 }
 
 function inferAssetTypeFromSymbol(rawSymbol) {
-  const sym = String(rawSymbol ?? '').trim().replace(/\s+/g, '');
+  const sym = normalizeFa(rawSymbol).replace(/\s+/g, '');
   if (!sym) return BOURSE_ASSET_TYPES.STOCK;
-  if (sym.startsWith('ض') && /\d{3,}/.test(toEnglishDigits(sym))) {
+  if (sym.startsWith('ض') && /\d{3,}/.test(sym)) {
     return BOURSE_ASSET_TYPES.CALL_OPTION;
   }
-  if (sym.startsWith('ط') && /\d{3,}/.test(toEnglishDigits(sym))) {
+  if (sym.startsWith('ط') && /\d{3,}/.test(sym)) {
     return BOURSE_ASSET_TYPES.PUT_OPTION;
   }
   for (const prefix of KNOWN_FIXED_INCOME_PREFIXES) {
@@ -3541,7 +3552,7 @@ function validateBourseTrade(raw) {
   if (!raw || typeof raw !== 'object') {
     throw new Error('ساختار معامله بورس نامعتبر است.');
   }
-  const symbol = String(raw.symbol ?? '').trim();
+  const symbol = normalizeFa(raw.symbol);
   if (!symbol) throw new Error('نام نماد الزامی است.');
 
   const assetType = Object.values(BOURSE_ASSET_TYPES).includes(raw.assetType)
@@ -3611,30 +3622,60 @@ function validateBourseTrade(raw) {
 }
 
 function parseCleanInt(raw) {
-  const s = toEnglishDigits(String(raw ?? ''))
-    .replace(/[,٬\s]/g, '')
+  const s = normalizeFa(raw)
+    .replace(/ریال|تومان|سهم|عدد/g, '')
+    .replace(/[,٬،\s]/g, '')
     .trim();
   if (!s || !/^-?\d+(\.\d+)?$/.test(s)) return NaN;
   return Math.round(Number(s));
 }
 
 function parseBrokerDateToIso(raw) {
-  const s = toEnglishDigits(String(raw ?? '')).trim();
-  if (isValidIsoDate(s)) return s;
-  const m = s.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
-  if (!m) return null;
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
-  const d = Number(m[3]);
-  if (y >= 1300 && y <= 1500) {
-    try {
-      return jalaliToIso(y, mo, d);
-    } catch {
-      return null;
+  const s = normalizeFa(raw);
+  if (!s) return null;
+  // Support Excel serial dates (e.g., 46375)
+  if (/^\d{5}(\.\d+)?$/.test(s)) {
+    const serial = Math.floor(Number(s));
+    if (serial > 30000 && serial < 80000) {
+      const utcMs = (serial - 25569) * 86400 * 1000;
+      const d = new Date(utcMs);
+      const iso = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      if (isValidIsoDate(iso)) return iso;
     }
   }
-  const iso = `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  return isValidIsoDate(iso) ? iso : null;
+  // Extract date substring if cell has "1405/09/29 10:30:00"
+  const isoMatch = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    const y = Number(isoMatch[1]);
+    const mo = Number(isoMatch[2]);
+    const d = Number(isoMatch[3]);
+    if (y >= 1300 && y <= 1500) {
+      try {
+        return jalaliToIso(y, mo, d);
+      } catch {
+        return null;
+      }
+    }
+    const iso = `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    if (isValidIsoDate(iso)) return iso;
+  }
+
+  const slashMatch = s.match(/(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})/);
+  if (slashMatch) {
+    const y = Number(slashMatch[1]);
+    const mo = Number(slashMatch[2]);
+    const d = Number(slashMatch[3]);
+    if (y >= 1300 && y <= 1500) {
+      try {
+        return jalaliToIso(y, mo, d);
+      } catch {
+        return null;
+      }
+    }
+    const iso = `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    if (isValidIsoDate(iso)) return iso;
+  }
+  return null;
 }
 
 function splitDelimitedLine(line, delimiter) {
@@ -3661,67 +3702,349 @@ function splitDelimitedLine(line, delimiter) {
   return result;
 }
 
+/* ==================== UNIVERSAL FILE EXTRACTORS (XLSX / XLS-HTML / CSV) ==================== */
+
+function decodeXmlEntities(str) {
+  return String(str ?? '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&nbsp;/g, ' ');
+}
+
+function colRefToIndex(ref) {
+  const letters = String(ref || '').replace(/\d+/g, '').toUpperCase();
+  let idx = 0;
+  for (let i = 0; i < letters.length; i += 1) {
+    idx = idx * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return Math.max(0, idx - 1);
+}
+
+async function inflateRawBytes(compressedBytes) {
+  if (typeof DecompressionStream !== 'undefined') {
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    writer.write(compressedBytes);
+    writer.close();
+    const chunks = [];
+    const reader = ds.readable.getReader();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+    const totalLen = chunks.reduce((s, c) => s + c.length, 0);
+    const out = new Uint8Array(totalLen);
+    let offset = 0;
+    for (const c of chunks) {
+      out.set(c, offset);
+      offset += c.length;
+    }
+    return out;
+  }
+  throw new Error('مرورگر شما از باز کردن مستقیم فایل .xlsx پشتیبانی نمی‌کند؛ لطفاً فایل را با فرمت CSV ذخیره کنید.');
+}
+
 /**
- * Parses raw Iranian brokerage CSV/TSV export (such as "گزارش سفارشات" or "گزارش معاملات").
- * Strictly ignores rows with filled quantity = 0 (expired, cancelled, deleted, or pending).
+ * Pure-JS offline .xlsx (ZIP + OpenXML) reader using Central Directory headers.
+ * Zero external libraries; works 100% offline in Android Chrome & Node 18+.
  */
-function parseBrokerageReport(rawText) {
-  const text = String(rawText ?? '').replace(/^\uFEFF/, '').trim();
-  if (!text) {
-    return { trades: [], skippedUnfilled: 0, skippedInvalid: 0, totalRows: 0 };
+async function extractMatrixFromXlsxBytes(uint8Array, customInflater = null) {
+  const bytes = uint8Array instanceof Uint8Array ? uint8Array : new Uint8Array(uint8Array);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+  // Locate End of Central Directory (EOCD) signature 0x06054b50
+  let eocdOffset = -1;
+  const searchStart = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= searchStart; i -= 1) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset < 0) {
+    throw new Error('فایل اکسل (.xlsx) ساختار استاندارد ZIP ندارد.');
   }
 
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const cdEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+  const decoder = new TextDecoder('utf-8');
+  const entries = new Map();
 
-  if (lines.length < 2) {
-    throw new Error('فایل یا متن واردشده باید شامل سطر عنوان ستون‌ها و حداقل یک ردیف معامله باشد.');
+  for (let i = 0; i < cdEntries; i += 1) {
+    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    const method = view.getUint16(cdOffset + 10, true);
+    const compSize = view.getUint32(cdOffset + 20, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localOffset = view.getUint32(cdOffset + 42, true);
+    const fileName = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+    entries.set(fileName, { method, compSize, localOffset });
+    cdOffset += 46 + nameLen + extraLen + commentLen;
   }
 
-  const headerLine = lines[0];
-  const tabCount = (headerLine.match(/\t/g) || []).length;
-  const semiCount = (headerLine.match(/;/g) || []).length;
-  const commaCount = (headerLine.match(/,/g) || []).length;
-  const delimiter =
-    tabCount >= semiCount && tabCount >= commaCount && tabCount > 0
-      ? '\t'
-      : semiCount >= commaCount && semiCount > 0
-      ? ';'
-      : ',';
+  const readZipText = async (entryName) => {
+    const meta = entries.get(entryName);
+    if (!meta) return '';
+    const lh = meta.localOffset;
+    const fnLen = view.getUint16(lh + 26, true);
+    const exLen = view.getUint16(lh + 28, true);
+    const dataStart = lh + 30 + fnLen + exLen;
+    const compData = bytes.subarray(dataStart, dataStart + meta.compSize);
+    if (meta.method === 0) {
+      return decoder.decode(compData);
+    }
+    if (meta.method === 8) {
+      const raw = customInflater ? await customInflater(compData) : await inflateRawBytes(compData);
+      return decoder.decode(raw);
+    }
+    throw new Error('روش فشرده‌سازی این فایل اکسل پشتیبانی نمی‌شود.');
+  };
 
-  const headers = splitDelimitedLine(headerLine, delimiter).map((h) =>
-    h.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim()
-  );
+  // 1. Parse sharedStrings.xml if present
+  const sharedStrings = [];
+  const ssXml = await readZipText('xl/sharedStrings.xml');
+  if (ssXml) {
+    const siMatches = ssXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/gi);
+    for (const m of siMatches) {
+      const tParts = [...m[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/gi)].map((t) =>
+        decodeXmlEntities(t[1])
+      );
+      sharedStrings.push(tParts.join(''));
+    }
+  }
 
-  const findCol = (candidates) =>
-    headers.findIndex((h) => candidates.some((c) => h === c || h.includes(c)));
+  // 2. Find first worksheet XML
+  const sheetName =
+    [...entries.keys()]
+      .filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
+      .sort()[0] || '';
+  if (!sheetName) {
+    throw new Error('هیچ شیت اطلاعاتی در فایل اکسل پیدا نشد.');
+  }
+  const sheetXml = await readZipText(sheetName);
 
-  const idxDate = findCol(['تاریخ']);
-  const idxTime = findCol(['زمان', 'ساعت']);
-  const idxSide = findCol(['سمت سفارش', 'سمت', 'نوع معامله', 'خرید/فروش']);
-  const idxSymbol = findCol(['نماد']);
-  const idxFilledQty = findCol(['حجم انجام شده', 'حجم معامله', 'تعداد انجام شده']);
-  const idxOrderQty = findCol(['حجم', 'تعداد']);
-  const idxPrice = findCol(['قیمت', 'نرخ']);
-  const idxStatus = findCol(['وضعیت سفارش', 'وضعیت']);
+  // 3. Extract rows & cells into 2D matrix
+  const matrix = [];
+  const rowMatches = sheetXml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/gi);
+  for (const rm of rowMatches) {
+    const rowArr = [];
+    const cellMatches = rm[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/gi);
+    let fallbackCol = 0;
+    for (const cm of cellMatches) {
+      const attrs = cm[1] || '';
+      const inner = cm[2] || '';
+      const rAttr = attrs.match(/\br="([^"]+)"/i);
+      const tAttr = attrs.match(/\bt="([^"]+)"/i);
+      const colIdx = rAttr ? colRefToIndex(rAttr[1]) : fallbackCol;
+      fallbackCol = colIdx + 1;
+      const cellType = tAttr ? tAttr[1] : '';
 
-  if (idxSymbol < 0 || idxSide < 0 || idxPrice < 0 || idxDate < 0) {
+      let val = '';
+      if (cellType === 's') {
+        const vMatch = inner.match(/<v\b[^>]*>([\s\S]*?)<\/v>/i);
+        const sIdx = vMatch ? Number(vMatch[1].trim()) : -1;
+        val = sIdx >= 0 && sIdx < sharedStrings.length ? sharedStrings[sIdx] : '';
+      } else if (cellType === 'inlineStr') {
+        const tParts = [...inner.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/gi)].map((t) =>
+          decodeXmlEntities(t[1])
+        );
+        val = tParts.join('');
+      } else {
+        const vMatch = inner.match(/<v\b[^>]*>([\s\S]*?)<\/v>/i);
+        val = vMatch ? decodeXmlEntities(vMatch[1].trim()) : '';
+      }
+
+      while (rowArr.length <= colIdx) rowArr.push('');
+      rowArr[colIdx] = val;
+    }
+    if (rowArr.some((c) => String(c).trim() !== '')) {
+      matrix.push(rowArr);
+    }
+  }
+  return matrix;
+}
+
+/**
+ * Extracts 2D matrix from HTML-table .xls or SpreadsheetML .xml files (very common in Iranian brokerages).
+ */
+function extractMatrixFromHtmlTable(text) {
+  const rows = [];
+  const trMatches = String(text ?? '').matchAll(/<(?:tr|Row)\b[^>]*>([\s\S]*?)<\/(?:tr|Row)>/gi);
+  for (const tr of trMatches) {
+    const cells = [];
+    const tdMatches = tr[1].matchAll(/<(?:td|th|Data)\b[^>]*>([\s\S]*?)<\/(?:td|th|Data)>/gi);
+    for (const td of tdMatches) {
+      const clean = decodeXmlEntities(td[1].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+      cells.push(clean);
+    }
+    if (cells.some((c) => c !== '')) rows.push(cells);
+  }
+  return rows;
+}
+
+/**
+ * Smart encoding decoder for Persian CSV/TSV/HTML files (UTF-8, UTF-16LE/BE, Windows-1256).
+ */
+function decodeBrokerageBytes(arrayBuffer) {
+  const bytes = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder('utf-16le').decode(bytes);
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder('utf-16be').decode(bytes);
+  }
+  const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  // If UTF-8 produced replacement characters, Iranian brokerages commonly use windows-1256
+  if (utf8.includes('\uFFFD')) {
+    try {
+      return new TextDecoder('windows-1256').decode(bytes);
+    } catch {
+      return utf8;
+    }
+  }
+  return utf8;
+}
+
+/**
+ * Reads an uploaded browser File (.xlsx, .xls, .csv, .tsv, .txt) into a 2D matrix and parses brokerage trades.
+ */
+async function parseBrokerageFile(file, existingTrades = []) {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const nameLower = String(file.name || '').toLowerCase();
+
+  // Check ZIP magic bytes PK\x03\x04 -> real .xlsx
+  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
+    const matrix = await extractMatrixFromXlsxBytes(bytes);
+    return parseBrokerageMatrix(matrix, existingTrades);
+  }
+
+  // Binary legacy OLE2 .xls (D0 CF 11 E0) cannot be read without a heavy 1MB library
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0xd0 &&
+    bytes[1] === 0xcf &&
+    bytes[2] === 0x11 &&
+    bytes[3] === 0xe0
+  ) {
     throw new Error(
-      'ستون‌های اصلی کارگزاری (تاریخ، سمت سفارش، نماد، قیمت) در سطر اول پیدا نشد.'
+      'این فایل با فرمت قدیمی اکسل ۹۷-۲۰۰۳ (.xls باینری) ذخیره شده است. لطفاً آن را در گوشی یا اکسل با فرمت .xlsx یا CSV ذخیره کنید و دوباره انتخاب کنید.'
     );
   }
 
-  const trades = [];
-  let skippedUnfilled = 0;
-  let skippedInvalid = 0;
+  const text = decodeBrokerageBytes(bytes);
+  if (
+    /<(?:table|tr|Row)\b/i.test(text) ||
+    (nameLower.endsWith('.xls') && text.includes('<td'))
+  ) {
+    const matrix = extractMatrixFromHtmlTable(text);
+    return parseBrokerageMatrix(matrix, existingTrades);
+  }
 
-  for (let i = 1; i < lines.length; i += 1) {
-    const cols = splitDelimitedLine(lines[i], delimiter);
-    const symbol = (cols[idxSymbol] || '').trim();
-    const sideRaw = (cols[idxSide] || '').replace(/ي/g, 'ی').trim();
-    const statusRaw = idxStatus >= 0 ? (cols[idxStatus] || '').replace(/ي/g, 'ی').trim() : '';
+  return parseBrokerageReport(text, existingTrades);
+}
+
+function tradeFingerprint(t) {
+  return `${t.date}|${t.time || ''}|${normalizeFa(t.symbol)}|${t.side}|${t.quantity}|${t.priceRial}`;
+}
+
+/**
+ * Smart 2D matrix parser:
+ * - Auto-discovers header row even when extra title/filter rows exist above it
+ * - Ignores extra columns (مبدا، نوع حساب، شماره سفارش، ...) and summary/footer rows (جمع کل، ...)
+ * - Filters out unfilled/expired/deleted orders (حجم انجام شده = 0) and duplicate trades
+ */
+function parseBrokerageMatrix(matrix, existingTrades = []) {
+  if (!Array.isArray(matrix) || matrix.length < 2) {
+    throw new Error('فایل یا متن واردشده داده کافی برای استخراج معاملات ندارد.');
+  }
+
+  const existingFingerprints = new Set((existingTrades || []).map(tradeFingerprint));
+
+  const findHeaderRow = () => {
+    const limit = Math.min(matrix.length, 25);
+    for (let r = 0; r < limit; r += 1) {
+      const rowNorm = (matrix[r] || []).map(normalizeFa);
+      const hasSymbol = rowNorm.some((c) => c === 'نماد' || c.includes('نماد'));
+      const hasSide = rowNorm.some(
+        (c) => c.includes('سمت') || c.includes('خرید/فروش') || c === 'نوع' || c.includes('نوع معامله')
+      );
+      const hasPrice = rowNorm.some((c) => c.includes('قیمت') || c.includes('نرخ'));
+      const hasDate = rowNorm.some((c) => c.includes('تاریخ'));
+      const hasQty = rowNorm.some((c) => c.includes('حجم') || c.includes('تعداد'));
+      const score = [hasSymbol, hasSide, hasPrice, hasDate, hasQty].filter(Boolean).length;
+      if (hasSymbol && score >= 4) {
+        return { headerRowIdx: r, headers: rowNorm };
+      }
+    }
+    return null;
+  };
+
+  const found = findHeaderRow();
+  if (!found) {
+    throw new Error(
+      'سطر عنوان ستون‌های کارگزاری (تاریخ، سمت، نماد، حجم، قیمت) پیدا نشد. مطمئن شوید خروجی «گزارش سفارشات» یا «گزارش معاملات» را انتخاب کرده‌اید.'
+    );
+  }
+
+  const { headerRowIdx, headers } = found;
+  const findCol = (exactList, partialList = []) => {
+    for (const ex of exactList) {
+      const idx = headers.findIndex((h) => h === ex);
+      if (idx >= 0) return idx;
+    }
+    for (const part of partialList) {
+      const idx = headers.findIndex((h) => h.includes(part));
+      if (idx >= 0) return idx;
+    }
+    return -1;
+  };
+
+  const idxDate = findCol(['تاریخ', 'تاریخ معامله', 'تاریخ سفارش'], ['تاریخ']);
+  const idxTime = findCol(['زمان', 'ساعت', 'زمان معامله'], ['زمان', 'ساعت']);
+  const idxSide = findCol(['سمت سفارش', 'سمت', 'نوع معامله', 'خرید/فروش', 'نوع'], ['سمت', 'خرید']);
+  const idxSymbol = findCol(['نماد', 'نام نماد'], ['نماد']);
+  const idxFilledQty = findCol(
+    ['حجم انجام شده', 'حجم معامله', 'تعداد انجام شده', 'حجم معامله شده'],
+    ['انجام شده', 'معامله شده']
+  );
+  const idxOrderQty = findCol(['حجم', 'تعداد', 'حجم سفارش'], ['حجم', 'تعداد']);
+  const idxPrice = findCol(['قیمت', 'قیمت معامله', 'قیمت واحد', 'نرخ'], ['قیمت', 'نرخ']);
+  const idxStatus = findCol(['وضعیت سفارش', 'وضعیت'], ['وضعیت']);
+
+  if (idxSymbol < 0 || idxSide < 0 || idxPrice < 0 || idxDate < 0) {
+    throw new Error('ستون‌های اصلی (تاریخ، سمت، نماد، قیمت) در فایل پیدا نشد.');
+  }
+
+  const trades = [];
+  const seenInBatch = new Set();
+  let skippedUnfilled = 0;
+  let skippedDuplicates = 0;
+  let skippedNoise = 0;
+
+  for (let i = headerRowIdx + 1; i < matrix.length; i += 1) {
+    const cols = matrix[i] || [];
+    const symbol = normalizeFa(cols[idxSymbol]);
+    const sideRaw = normalizeFa(cols[idxSide]);
+    const statusRaw = idxStatus >= 0 ? normalizeFa(cols[idxStatus]) : '';
+
+    // Skip empty, footer, summary, or pagination rows
+    if (
+      !symbol ||
+      symbol.startsWith('جمع') ||
+      symbol.startsWith('مجموع') ||
+      symbol.includes('نمایش از') ||
+      symbol === 'نماد'
+    ) {
+      skippedNoise += 1;
+      continue;
+    }
 
     const filledQty =
       idxFilledQty >= 0
@@ -3733,21 +4056,18 @@ function parseBrokerageReport(rawText) {
     const priceRial = parseCleanInt(cols[idxPrice]);
     const isoDate = parseBrokerDateToIso(cols[idxDate]);
 
-    // Strictly skip unfilled / expired / deleted rows
+    // Strictly skip unfilled / expired / deleted / cancelled orders
     if (
       filledQty === 0 ||
-      statusRaw.includes('منقضی') ||
-      statusRaw.includes('حذف') ||
-      statusRaw.includes('لغو')
+      ((!Number.isFinite(filledQty) || filledQty <= 0) &&
+        (statusRaw.includes('منقضی') ||
+          statusRaw.includes('حذف') ||
+          statusRaw.includes('لغو') ||
+          statusRaw.includes('رد') ||
+          statusRaw.includes('ثبت در سیستم') ||
+          statusRaw.includes('ویرایش')))
     ) {
-      if (!Number.isFinite(filledQty) || filledQty <= 0) {
-        skippedUnfilled += 1;
-        continue;
-      }
-    }
-
-    if (!symbol || !isoDate || !Number.isSafeInteger(filledQty) || filledQty <= 0 || !Number.isSafeInteger(priceRial) || priceRial <= 0) {
-      skippedInvalid += 1;
+      skippedUnfilled += 1;
       continue;
     }
 
@@ -3757,38 +4077,144 @@ function parseBrokerageReport(rawText) {
       ? BOURSE_SIDES.BUY
       : null;
 
-    if (!side) {
-      skippedInvalid += 1;
+    if (
+      !side ||
+      !isoDate ||
+      !Number.isSafeInteger(filledQty) ||
+      filledQty <= 0 ||
+      !Number.isSafeInteger(priceRial) ||
+      priceRial <= 0
+    ) {
+      skippedNoise += 1;
       continue;
     }
 
     const assetType = inferAssetTypeFromSymbol(symbol);
-    trades.push(
-      validateBourseTrade({
-        symbol,
-        assetType,
-        side,
-        date: isoDate,
-        time: idxTime >= 0 ? cols[idxTime] || '' : '',
-        quantity: filledQty,
-        priceRial,
-        notes: statusRaw ? `ورود از کارگزاری (${statusRaw})` : 'ورود از کارگزاری',
-        source: 'BROKER_IMPORT',
-      })
-    );
+    const trade = validateBourseTrade({
+      symbol,
+      assetType,
+      side,
+      date: isoDate,
+      time: idxTime >= 0 ? normalizeFa(cols[idxTime]) : '',
+      quantity: filledQty,
+      priceRial,
+      notes: statusRaw ? `ورود از کارگزاری (${statusRaw})` : 'ورود از کارگزاری',
+      source: 'BROKER_IMPORT',
+    });
+
+    const fp = tradeFingerprint(trade);
+    if (existingFingerprints.has(fp) || seenInBatch.has(fp)) {
+      skippedDuplicates += 1;
+      continue;
+    }
+    seenInBatch.add(fp);
+    trades.push(trade);
   }
 
   return {
     trades,
     skippedUnfilled,
-    skippedInvalid,
-    totalRows: lines.length - 1,
+    skippedDuplicates,
+    skippedInvalid: skippedNoise,
+    skippedNoise,
+    totalRows: Math.max(0, matrix.length - headerRowIdx - 1),
   };
 }
 
 /**
+ * Parses pasted or CSV/TSV/HTML text from Iranian brokerages.
+ */
+function parseBrokerageReport(rawText, existingTrades = []) {
+  const text = String(rawText ?? '').replace(/^\uFEFF/, '').trim();
+  if (!text) {
+    return {
+      trades: [],
+      skippedUnfilled: 0,
+      skippedDuplicates: 0,
+      skippedInvalid: 0,
+      skippedNoise: 0,
+      totalRows: 0,
+    };
+  }
+
+  if (/<(?:table|tr|Row)\b/i.test(text)) {
+    const matrix = extractMatrixFromHtmlTable(text);
+    return parseBrokerageMatrix(matrix, existingTrades);
+  }
+
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length < 2) {
+    throw new Error('فایل یا متن واردشده باید شامل سطر عنوان ستون‌ها و حداقل یک ردیف معامله باشد.');
+  }
+
+  // Detect delimiter across the first 10 lines (in case line 0 is a title banner!)
+  const sample = lines.slice(0, Math.min(10, lines.length)).join('\n');
+  const tabCount = (sample.match(/\t/g) || []).length;
+  const semiCount = (sample.match(/;/g) || []).length;
+  const commaCount = (sample.match(/,/g) || []).length;
+  const delimiter =
+    tabCount >= semiCount && tabCount >= commaCount && tabCount > 0
+      ? '\t'
+      : semiCount >= commaCount && semiCount > 0
+      ? ';'
+      : ',';
+
+  const matrix = lines.map((line) => splitDelimitedLine(line, delimiter));
+  return parseBrokerageMatrix(matrix, existingTrades);
+}
+
+/**
+ * Generates an Excel-friendly UTF-8 BOM CSV string of all Bourse/Options trades.
+ */
+function exportBourseTradesToCsv(trades = []) {
+  const escCsv = (v) => {
+    const s = String(v ?? '');
+    if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+  const header = [
+    'تاریخ شمسی',
+    'زمان',
+    'سمت سفارش',
+    'نماد',
+    'نوع دارایی',
+    'حجم انجام شده',
+    'قیمت (ریال)',
+    'ضریب قرارداد',
+    'ارزش ناخالص (ریال)',
+    'کارمزد (ریال)',
+    'توضیحات',
+  ];
+  const rows = [header.map(escCsv).join(',')];
+  const sorted = [...trades].sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+  for (const t of sorted) {
+    rows.push(
+      [
+        isoToJalaliNumeric(t.date),
+        t.time || '',
+        t.side === BOURSE_SIDES.SELL ? 'فروش' : 'خرید',
+        t.symbol,
+        t.assetType,
+        t.quantity,
+        t.priceRial,
+        t.contractSize || 1,
+        t.grossRial,
+        t.feeRial,
+        t.notes || '',
+      ]
+        .map(escCsv)
+        .join(',')
+    );
+  }
+  return '\uFEFF' + rows.join('\r\n');
+}
+
+/**
  * Computes Weighted Average Cost portfolio, Realized P&L, Unrealized P&L, and Options summary.
- * marketPricesMap: { [symbol]: lastPriceRial }
  */
 function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
   const ordered = [...trades].sort((a, b) => {
@@ -3841,7 +4267,6 @@ function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
           ? Math.round(pos.totalCostBasisRial / (pos.openQuantity * mult))
           : 0;
     } else {
-      // SELL: realize P&L against weighted average cost
       const netProceedsRial = t.quantity * t.priceRial * mult - (t.feeRial || 0);
       const qtyClosed = Math.min(t.quantity, Math.max(0, pos.openQuantity));
       let costOfSoldRial = 0;
@@ -3871,7 +4296,6 @@ function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
 
   for (const pos of positionsMap.values()) {
     const mult = isOptionAsset(pos.assetType) ? pos.contractSize : 1;
-    // If an open option is explicitly marked EXPIRED, its residual value is 0 (realized loss = -costBasis)
     if (
       isOptionAsset(pos.assetType) &&
       pos.optionStatus === OPTION_STATUSES.EXPIRED &&
@@ -6204,22 +6628,38 @@ function createV4Controller({
     }
   }
 
+  function renderBrokerImportResult(res, sourceLabel = '') {
+    const errEl = v4El('bourse-import-error');
+    const previewEl = v4El('bourse-import-preview');
+    errEl.style.display = 'none';
+    pendingBrokerTrades = res.trades || [];
+    previewEl.style.display = 'block';
+    const sampleHtml = pendingBrokerTrades
+      .slice(0, 3)
+      .map(
+        (t) =>
+          `<div style="font-size:11.5px; margin-top:3px;">• ${t.side === BOURSE_SIDES.BUY ? 'خرید' : 'فروش'} <strong>${v4Esc(t.symbol)}</strong> — ${toPersianDigits(t.quantity.toLocaleString('en-US'))} × ${toPersianDigits(t.priceRial.toLocaleString('en-US'))} ریال</div>`
+      )
+      .join('');
+    previewEl.innerHTML = `
+      <strong>نتیجه استخراج هوشمند${sourceLabel ? ` (${v4Esc(sourceLabel)})` : ''}:</strong><br/>
+      • معاملات جدید آماده ثبت: <strong>${toPersianDigits(pendingBrokerTrades.length)}</strong> ردیف<br/>
+      • ردیف‌های انجام‌نشده/منقضی (حجم ۰) حذف‌شده: <strong>${toPersianDigits(res.skippedUnfilled || 0)}</strong><br/>
+      ${res.skippedDuplicates > 0 ? `• ردیف‌های تکراری قبلاً ثبت‌شده: <strong>${toPersianDigits(res.skippedDuplicates)}</strong><br/>` : ''}
+      ${res.skippedNoise > 0 ? `• سطرهای اضافی/جمع کل نادیده گرفته‌شده: <strong>${toPersianDigits(res.skippedNoise)}</strong><br/>` : ''}
+      ${sampleHtml}
+    `;
+    v4El('btn-confirm-bourse-import').disabled = pendingBrokerTrades.length === 0;
+  }
+
   function handlePreviewBrokerImport() {
     const raw = v4El('bourse-import-text').value;
     const errEl = v4El('bourse-import-error');
     const previewEl = v4El('bourse-import-preview');
     errEl.style.display = 'none';
     try {
-      const res = parseBrokerageReport(raw);
-      pendingBrokerTrades = res.trades;
-      previewEl.style.display = 'block';
-      previewEl.innerHTML = `
-        <strong>نتیجه تحلیل فایل کارگزاری:</strong><br/>
-        • معاملات انجام‌شده آماده ثبت: <strong>${toPersianDigits(res.trades.length)}</strong> ردیف<br/>
-        • ردیف‌های منقضی/حذف‌شده (حجم انجام‌شده ۰) که نادیده گرفته شدند: <strong>${toPersianDigits(res.skippedUnfilled)}</strong> ردیف
-        ${res.skippedInvalid > 0 ? `<br/>• ردیف‌های ناقص: ${toPersianDigits(res.skippedInvalid)}` : ''}
-      `;
-      v4El('btn-confirm-bourse-import').disabled = res.trades.length === 0;
+      const res = parseBrokerageReport(raw, state.bourseTrades || []);
+      renderBrokerImportResult(res);
     } catch (err) {
       pendingBrokerTrades = [];
       previewEl.style.display = 'none';
@@ -6760,9 +7200,37 @@ function createV4Controller({
     v4El('bourse-import-file').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      v4El('bourse-import-text').value = await file.text();
-      handlePreviewBrokerImport();
-      e.target.value = '';
+      const errEl = v4El('bourse-import-error');
+      const previewEl = v4El('bourse-import-preview');
+      errEl.style.display = 'none';
+      try {
+        const res = await parseBrokerageFile(file, state.bourseTrades || []);
+        renderBrokerImportResult(res, file.name);
+      } catch (err) {
+        pendingBrokerTrades = [];
+        previewEl.style.display = 'none';
+        errEl.textContent = err.message || 'خطا در خواندن فایل اکسل/CSV.';
+        errEl.style.display = 'block';
+        v4El('btn-confirm-bourse-import').disabled = true;
+      } finally {
+        e.target.value = '';
+      }
+    });
+    v4El('btn-export-bourse-csv').addEventListener('click', () => {
+      const trades = state.bourseTrades || [];
+      if (!trades.length) {
+        showToast('معامله‌ای برای خروجی گرفتن وجود ندارد.');
+        return;
+      }
+      const csv = exportBourseTradesToCsv(trades);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hesabdar-bourse-${getTodayIso()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('فایل اکسل (CSV) معاملات بورس دانلود شد.');
     });
     v4El('btn-preview-bourse-import').addEventListener('click', handlePreviewBrokerImport);
     v4El('btn-confirm-bourse-import').addEventListener('click', handleConfirmBrokerImport);
