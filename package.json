@@ -1,0 +1,7 @@
+{
+  "name": "hesabdar-personal-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "نرم‌افزار حسابداری شخصی ساده، سریع و آفلاین (PWA)"
+}

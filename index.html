@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="description" content="نرم‌افزار حسابداری شخصی ساده، سریع و آفلاین برای ثبت دنگ دریافتی و خریدهای روزمره" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>حسابدار شخصی</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-wrap">
+        <div class="brand-mark" aria-hidden="true">ح</div>
+        <div>
+          <h1 class="brand-title">حسابدار شخصی</h1>
+          <p class="brand-sub" id="today-shamsi-label">امروز</p>
+        </div>
+      </div>
+      <button type="button" class="unit-pill" id="header-unit-toggle" title="تغییر واحد پول">
+        تومان
+      </button>
+    </header>
+
+    <main class="main-content">
+      <!-- 1. HOME VIEW -->
+      <section id="view-home" class="view-panel active" aria-label="صفحه اصلی">
+        <div class="hero-card" id="balance-hero-card">
+          <div class="hero-label">
+            <span>مانده فعلی صندوق</span>
+            <span class="hero-badge" id="balance-status-badge">موجودی مثبت</span>
+          </div>
+          <div class="hero-amount" id="summary-current-balance">۰ تومان</div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <span class="hero-stat-label">موجودی اولیه</span>
+              <span class="hero-stat-value" id="summary-opening-balance">۰ تومان</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-label">کل دریافتی‌ها</span>
+              <span class="hero-stat-value" id="summary-total-income">۰ تومان</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-label">کل پرداخت‌ها</span>
+              <span class="hero-stat-value" id="summary-total-expense">۰ تومان</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" class="cta-btn cta-income" id="btn-open-income">
+            <span>+ ثبت دریافت دنگ</span>
+          </button>
+          <button type="button" class="cta-btn cta-expense" id="btn-open-expense">
+            <span>− ثبت خرید / پرداخت</span>
+          </button>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title">تراکنش‌های اخیر</h2>
+          <button type="button" class="link-btn" id="btn-see-all-tx">مشاهده همه</button>
+        </div>
+        <div id="home-recent-list" class="tx-list"></div>
+      </section>
+
+      <!-- 2. LEDGER VIEW -->
+      <section id="view-ledger" class="view-panel" aria-label="دفتر تراکنش‌ها">
+        <input
+          type="search"
+          id="ledger-search"
+          class="search-input"
+          placeholder="جست‌وجو بر اساس نام، فروشگاه، کالا، مبلغ یا توضیحات..."
+          autocomplete="off"
+        />
+
+        <div class="filter-pills" role="group" aria-label="فیلتر نوع تراکنش">
+          <button type="button" class="pill-btn active" data-filter-type="ALL">همه</button>
+          <button type="button" class="pill-btn" data-filter-type="INCOME">دریافت دنگ</button>
+          <button type="button" class="pill-btn" data-filter-type="EXPENSE">خرید و پرداخت</button>
+        </div>
+
+        <div class="date-filter-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="mini-label" style="margin:0;">فیلتر بازه تاریخ (شمسی)</span>
+            <button type="button" class="link-btn" id="btn-clear-date-filter" style="padding:0; font-size:12px;">
+              پاک کردن فیلتر تاریخ
+            </button>
+          </div>
+          <div class="date-filter-row">
+            <div>
+              <label class="mini-label" for="filter-from-date">از تاریخ</label>
+              <select id="filter-from-date" class="field-select"></select>
+            </div>
+            <div>
+              <label class="mini-label" for="filter-to-date">تا تاریخ</label>
+              <select id="filter-to-date" class="field-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header" style="margin-top:4px;">
+          <h2 class="section-title">فهرست تراکنش‌ها</h2>
+          <span class="hint-text" id="ledger-count-label" style="margin:0;"></span>
+        </div>
+        <div id="ledger-list" class="tx-list"></div>
+      </section>
+
+      <!-- 3. REPORTS VIEW -->
+      <section id="view-reports" class="view-panel" aria-label="گزارش‌ها">
+        <div class="segmented" role="tablist">
+          <button type="button" class="seg-btn active" data-report-mode="daily">گزارش روزانه</button>
+          <button type="button" class="seg-btn" data-report-mode="monthly">گزارش ماهانه</button>
+        </div>
+        <div id="reports-container"></div>
+      </section>
+
+      <!-- 4. SETTINGS VIEW -->
+      <section id="view-settings" class="view-panel" aria-label="تنظیمات و پشتیبان‌گیری">
+        <div class="card">
+          <h3 class="settings-group-title">موجودی اولیه صندوق</h3>
+          <div class="form-group">
+            <label class="field-label" for="input-opening-balance">
+              مبلغ موجودی اولیه (<span class="active-unit-text">تومان</span>)
+            </label>
+            <input
+              type="text"
+              inputmode="numeric"
+              id="input-opening-balance"
+              class="field-input"
+              placeholder="مثلاً ۱۰۰۰۰۰۰"
+            />
+            <div class="amount-preview" id="opening-balance-preview"></div>
+          </div>
+          <button type="button" class="btn btn-primary btn-full" id="btn-save-opening-balance">
+            ذخیره موجودی اولیه
+          </button>
+          <p class="hint-text">
+            مانده فعلی همیشه بر اساس فرمول «موجودی اولیه + دریافت‌ها − پرداخت‌ها» محاسبه می‌شود.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3 class="settings-group-title">واحد نمایش مبالغ</h3>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" data-set-unit="TOMAN" id="btn-unit-toman">
+              تومان
+            </button>
+            <button type="button" class="btn btn-secondary" data-set-unit="RIAL" id="btn-unit-rial">
+              ریال
+            </button>
+          </div>
+          <p class="hint-text">
+            مبالغ در حافظه با دقت کامل (عدد صحیح ریال) ذخیره و هنگام تغییر واحد بدون خطا تبدیل می‌شوند.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3 class="settings-group-title">پشتیبان‌گیری و بازیابی اطلاعات</h3>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button type="button" class="btn btn-primary" id="btn-export-backup">
+              دریافت پشتیبان (JSON)
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-trigger-restore">
+              بازیابی از پشتیبان
+            </button>
+          </div>
+          <input type="file" id="input-restore-file" accept=".json,application/json" hidden />
+          <p class="hint-text">
+            فایل پشتیبان شامل موجودی اولیه و همه تراکنش‌ها با کد کنترلی صحت داده است. پیش از بازیابی، فایل بررسی می‌شود تا داده خراب جایگزین نشود.
+          </p>
+        </div>
+
+        <div class="card" id="pwa-install-card" style="display:none;">
+          <h3 class="settings-group-title">نصب روی صفحه اصلی گوشی</h3>
+          <button type="button" class="btn btn-income btn-full" id="btn-install-pwa">
+            نصب نرم‌افزار حسابدار شخصی
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="منوی اصلی">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-btn active" data-nav="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+          </svg>
+          <span>خانه</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="ledger">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M4 12h16M4 18h10"/>
+          </svg>
+          <span>تراکنش‌ها</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 20h16M7 16V10M12 16V6M17 16v-4"/>
+          </svg>
+          <span>گزارش‌ها</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>تنظیمات</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL: ADD / EDIT TRANSACTION -->
+  <div class="modal-backdrop" id="modal-tx-form" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="tx-form-title">ثبت تراکنش</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-tx-form" aria-label="بستن">×</button>
+      </div>
+
+      <form id="tx-form" novalidate>
+        <input type="hidden" id="tx-id" />
+        <input type="hidden" id="tx-type" />
+        <input type="hidden" id="tx-idempotency-key" />
+
+        <!-- Multi-item toggle (Expense only) -->
+        <div class="multi-toggle-row" id="multi-item-toggle-wrap" style="display:none;">
+          <label for="tx-multi-item-checkbox" style="font-weight:700; font-size:14px; cursor:pointer;">
+            خرید چندقلمی (چند کالا در یک فاکتور)
+          </label>
+          <input type="checkbox" id="tx-multi-item-checkbox" style="width:20px; height:20px;" />
+        </div>
+
+        <!-- Amount -->
+        <div class="form-group">
+          <label class="field-label" for="tx-amount" id="tx-amount-label">
+            مبلغ (<span class="active-unit-text">تومان</span>) *
+          </label>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="tx-amount"
+            class="field-input"
+            placeholder="مثلاً ۱۵۰۰۰۰"
+            required
+          />
+          <div class="amount-preview" id="tx-amount-preview"></div>
+        </div>
+
+        <!-- Income fields -->
+        <div id="income-fields">
+          <div class="form-group">
+            <label class="field-label" for="tx-payer-name">نام شخص پرداخت‌کننده (اختیاری)</label>
+            <input type="text" id="tx-payer-name" class="field-input" placeholder="مثلاً علی رضایی" />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="tx-ref-code">شماره یا شناسه تراکنش (اختیاری)</label>
+            <input type="text" id="tx-ref-code" class="field-input" placeholder="مثلاً شماره پیگیری کارت‌به‌کارت" />
+          </div>
+        </div>
+
+        <!-- Expense fields -->
+        <div id="expense-fields" style="display:none;">
+          <div class="form-group">
+            <label class="field-label" for="tx-title">عنوان کالا یا شرح خرید *</label>
+            <input type="text" id="tx-title" class="field-input" placeholder="مثلاً خرید سوپرمارکت" />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="tx-merchant">نام فروشگاه یا دریافت‌کننده وجه</label>
+            <input type="text" id="tx-merchant" class="field-input" placeholder="مثلاً فروشگاه افق کوروش" />
+          </div>
+
+          <!-- Multi-item rows -->
+          <div id="multi-items-section" style="display:none;">
+            <div class="section-header" style="margin:6px 0 8px;">
+              <span class="field-label" style="margin:0;">اقلام خرید (نام کالا و مبلغ)</span>
+              <button type="button" class="mini-pill" id="btn-add-item-row">+ افزودن کالا</button>
+            </div>
+            <div id="items-container" class="items-container"></div>
+          </div>
+        </div>
+
+        <!-- Shamsi Date Picker -->
+        <div class="form-group">
+          <label class="field-label">تاریخ (شمسی) *</label>
+          <div class="quick-date-row">
+            <button type="button" class="mini-pill" id="btn-date-today">امروز</button>
+            <button type="button" class="mini-pill" id="btn-date-yesterday">دیروز</button>
+          </div>
+          <div class="jalali-picker">
+            <select id="tx-j-day" class="field-select" aria-label="روز"></select>
+            <select id="tx-j-month" class="field-select" aria-label="ماه"></select>
+            <select id="tx-j-year" class="field-select" aria-label="سال"></select>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="form-group">
+          <label class="field-label" for="tx-notes">توضیحات (اختیاری)</label>
+          <textarea id="tx-notes" class="field-textarea" placeholder="توضیحات تکمیلی..."></textarea>
+        </div>
+
+        <div id="tx-form-error" class="alert-box" style="display:none;"></div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="tx-submit-btn">
+          ثبت تراکنش
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TRANSACTION DETAIL -->
+  <div class="modal-backdrop" id="modal-tx-detail" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">جزئیات تراکنش</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-tx-detail" aria-label="بستن">×</button>
+      </div>
+      <div id="tx-detail-body"></div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button type="button" class="btn btn-secondary" id="btn-detail-edit">ویرایش</button>
+        <button type="button" class="btn btn-danger" id="btn-detail-delete">حذف تراکنش</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REPORT PERIOD DETAIL -->
+  <div class="modal-backdrop" id="modal-report-detail" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="report-detail-title">جزئیات گزارش</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-report-detail" aria-label="بستن">×</button>
+      </div>
+      <div id="report-detail-summary" style="margin-bottom:12px;"></div>
+      <div id="report-detail-list" class="tx-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMATION -->
+  <div class="modal-backdrop" id="modal-confirm" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="confirm-title">تأیید عملیات</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-confirm" aria-label="بستن">×</button>
+      </div>
+      <p id="confirm-message" style="margin:0 0 16px; font-size:14px;"></p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="confirm-cancel-btn">انصراف</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok-btn">تأیید</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
