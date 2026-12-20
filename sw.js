@@ -1,15 +1,15 @@
-const CACHE_NAME = 'hesabdar-pwa-v3.0.0';
-const APP_SHELL = [
+const CACHE_NAME = 'hesabdar-pwa-v4.0.0';
+const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((c) => c.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
   );
 });
 
@@ -22,23 +22,35 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Never intercept GitHub API sync calls
+  if (event.request.method !== 'GET') return;
   if (url.hostname === 'api.github.com') return;
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
         .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
+          if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
           }
           return res;
         })
-        .catch(() => (event.request.mode === 'navigate' ? caches.match('./index.html') : cached));
-      return cached || networkFetch;
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).then((res) => {
+        if (res && res.ok && url.origin === self.location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      });
     })
   );
 });

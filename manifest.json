@@ -1,16 +1,15 @@
 {
-  "id": "./",
-  "name": "حسابدار شخصی",
+  "name": "حسابدار شخصی — مدیریت صندوق، بدهی و کارهای روزانه",
   "short_name": "حسابدار",
-  "description": "نرم‌افزار حسابداری شخصی چندصندوقی، آفلاین و همگام با مخزن خصوصی گیت‌هاب",
-  "lang": "fa",
-  "dir": "rtl",
+  "description": "نرم‌افزار حسابداری شخصی آفلاین با چند صندوق (ساده/پیشرفته/مخفی)، بدهکاری و بستانکاری، پشتیبان‌گیری ابری رمزنگاری‌شده و یادداشت روزانه",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F5F7F9",
+  "background_color": "#F3F6F5",
   "theme_color": "#0F766E",
+  "lang": "fa",
+  "dir": "rtl",
   "icons": [
     {
       "src": "./icon-192.png",

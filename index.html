@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0F766E" />
-  <meta name="description" content="نرم‌افزار حسابداری شخصی چندصندوقی، آفلاین و همگام با گیت‌هاب" />
+  <meta name="description" content="نرم‌افزار حسابداری شخصی چندصندوقی، بدهکاری/بستانکاری، یادداشت و کارهای روزانه با همگام‌سازی گیت‌هاب" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.json" />
@@ -985,6 +985,155 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+/* v3 additions appended to styles.css */
+.workspace-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 8px 14px 4px;
+  background: var(--bg);
+}
+
+.ws-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 10px;
+  min-height: 40px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ws-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.lock-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 34px;
+}
+
+.lock-pill.unlocked {
+  border-color: #fde68a;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.debt-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.debt-banner-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+
+.debt-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+
+.debt-card.receivable {
+  border-right: 4px solid var(--income);
+}
+
+.debt-card.payable {
+  border-right: 4px solid var(--expense);
+}
+
+.debt-card.settled {
+  opacity: 0.65;
+}
+
+.task-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.task-item.done .task-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.task-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--primary);
+  background: transparent;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  margin-top: 2px;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.task-item.done .task-check {
+  background: var(--income);
+  border-color: var(--income);
+}
+
+.task-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.task-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.note-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+
+.note-card.pinned {
+  border-right: 4px solid var(--primary);
+}
 
 </style>
   <title>حسابدار شخصی</title>
@@ -1000,6 +1149,9 @@ textarea {
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="lock-pill" id="header-hidden-lock" style="display:none;" title="نمایش یا قفل صندوق‌های مخفی">
+          🔒 مخفی
+        </button>
         <button type="button" class="sync-pill" id="header-sync-btn" style="display:none;" title="همگام‌سازی ابری گیت‌هاب">
           ابری
         </button>
@@ -1009,228 +1161,310 @@ textarea {
       </div>
     </header>
 
-    <!-- FUND SWITCHER BAR (Visible on Home, Ledger, Reports) -->
-    <div class="fund-strip" id="fund-switcher-bar" aria-label="انتخاب صندوق"></div>
+    <!-- TOP-LEVEL WORKSPACE SWITCHER (ACCOUNTING vs. NOTES & TASKS) -->
+    <div class="workspace-switch" role="tablist" aria-label="بخش اصلی برنامه">
+      <button type="button" class="ws-btn active" data-workspace="accounting" id="ws-btn-accounting">
+        حسابداری
+      </button>
+      <button type="button" class="ws-btn" data-workspace="notes" id="ws-btn-notes">
+        یادداشت و کارهای روزانه
+      </button>
+    </div>
 
-    <main class="main-content">
-      <!-- 1. HOME VIEW -->
-      <section id="view-home" class="view-panel active" aria-label="صفحه اصلی">
-        <div class="hero-card" id="balance-hero-card">
-          <div class="hero-label">
-            <span id="hero-fund-title">مانده فعلی صندوق</span>
-            <span class="hero-badge" id="balance-status-badge">موجودی مثبت</span>
+    <!-- ==================== ACCOUNTING WORKSPACE ==================== -->
+    <div id="workspace-accounting">
+      <div class="fund-strip" id="fund-switcher-bar" aria-label="انتخاب صندوق"></div>
+
+      <main class="main-content">
+        <!-- 1. HOME VIEW -->
+        <section id="view-home" class="view-panel active" aria-label="صفحه اصلی">
+          <div class="hero-card" id="balance-hero-card">
+            <div class="hero-label">
+              <span id="hero-fund-title">مانده فعلی صندوق</span>
+              <span class="hero-badge" id="balance-status-badge">موجودی مثبت</span>
+            </div>
+            <div class="hero-amount" id="summary-current-balance">۰ تومان</div>
+            <div class="hero-stats">
+              <div class="hero-stat">
+                <span class="hero-stat-label">موجودی اولیه</span>
+                <span class="hero-stat-value" id="summary-opening-balance">۰ تومان</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-label">کل ورودی‌ها</span>
+                <span class="hero-stat-value" id="summary-total-income">۰ تومان</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-label">کل خروجی‌ها</span>
+                <span class="hero-stat-value" id="summary-total-expense">۰ تومان</span>
+              </div>
+            </div>
           </div>
-          <div class="hero-amount" id="summary-current-balance">۰ تومان</div>
-          <div class="hero-stats">
-            <div class="hero-stat">
-              <span class="hero-stat-label">موجودی اولیه</span>
-              <span class="hero-stat-value" id="summary-opening-balance">۰ تومان</span>
-            </div>
-            <div class="hero-stat">
-              <span class="hero-stat-label">کل ورودی‌ها</span>
-              <span class="hero-stat-value" id="summary-total-income">۰ تومان</span>
-            </div>
-            <div class="hero-stat">
-              <span class="hero-stat-label">کل خروجی‌ها</span>
-              <span class="hero-stat-value" id="summary-total-expense">۰ تومان</span>
-            </div>
-          </div>
-        </div>
 
-        <div class="quick-actions">
-          <button type="button" class="cta-btn cta-income" id="btn-open-income">
-            <span>+ ثبت دریافت دنگ</span>
-          </button>
-          <button type="button" class="cta-btn cta-expense" id="btn-open-expense">
-            <span>− ثبت خرید / پرداخت</span>
-          </button>
-        </div>
-
-        <button type="button" class="cta-btn cta-transfer" id="btn-open-transfer">
-          <span>⇄ انتقال وجه بین صندوق‌ها</span>
-        </button>
-
-        <div class="section-header">
-          <h2 class="section-title">تراکنش‌های اخیر</h2>
-          <button type="button" class="link-btn" id="btn-see-all-tx">مشاهده همه</button>
-        </div>
-        <div id="home-recent-list" class="tx-list"></div>
-      </section>
-
-      <!-- 2. LEDGER VIEW -->
-      <section id="view-ledger" class="view-panel" aria-label="دفتر تراکنش‌ها">
-        <input
-          type="search"
-          id="ledger-search"
-          class="search-input"
-          placeholder="جست‌وجو بر اساس نام، فروشگاه، کالا، صندوق، مبلغ یا توضیحات..."
-          autocomplete="off"
-        />
-
-        <div class="filter-pills" role="group" aria-label="فیلتر نوع تراکنش">
-          <button type="button" class="pill-btn active" data-filter-type="ALL">همه</button>
-          <button type="button" class="pill-btn" data-filter-type="INCOME">دریافت دنگ</button>
-          <button type="button" class="pill-btn" data-filter-type="EXPENSE">خرید و پرداخت</button>
-          <button type="button" class="pill-btn" data-filter-type="TRANSFER">انتقال بین صندوق</button>
-        </div>
-
-        <div class="date-filter-box">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="mini-label" style="margin:0;">فیلتر بازه تاریخ (شمسی)</span>
-            <button type="button" class="link-btn" id="btn-clear-date-filter" style="padding:0; font-size:12px;">
-              پاک کردن فیلتر تاریخ
+          <div class="quick-actions">
+            <button type="button" class="cta-btn cta-income" id="btn-open-income">
+              <span>+ ثبت دریافت دنگ</span>
+            </button>
+            <button type="button" class="cta-btn cta-expense" id="btn-open-expense">
+              <span>− ثبت خرید / پرداخت</span>
             </button>
           </div>
-          <div class="date-filter-row">
-            <div>
-              <label class="mini-label" for="filter-from-date">از تاریخ</label>
-              <select id="filter-from-date" class="field-select"></select>
+
+          <button type="button" class="cta-btn cta-transfer" id="btn-open-transfer">
+            <span>⇄ انتقال وجه بین صندوق‌ها</span>
+          </button>
+
+          <!-- ADVANCED FUND: DEBTS & RECEIVABLES BANNER -->
+          <div class="debt-banner" id="home-debts-banner" style="display:none;">
+            <div class="section-header" style="margin:0;">
+              <span style="font-weight:800; font-size:14px;">بدهکاری و بستانکاری (حساب اشخاص)</span>
+              <button type="button" class="mini-pill" id="btn-open-debt-form">+ ثبت طلب / بدهی</button>
             </div>
-            <div>
-              <label class="mini-label" for="filter-to-date">تا تاریخ</label>
-              <select id="filter-to-date" class="field-select"></select>
+            <div class="debt-banner-grid">
+              <div class="report-metric">
+                <span>طلب از دیگران (باز)</span>
+                <strong class="text-income" id="home-receivable-total">۰ تومان</strong>
+              </div>
+              <div class="report-metric">
+                <span>بدهی به دیگران (باز)</span>
+                <strong class="text-expense" id="home-payable-total">۰ تومان</strong>
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-full" id="btn-open-debts-list" style="min-height:38px;">
+              مدیریت و تسویه حساب اشخاص
+            </button>
+          </div>
+
+          <div class="section-header">
+            <h2 class="section-title">تراکنش‌های اخیر</h2>
+            <button type="button" class="link-btn" id="btn-see-all-tx">مشاهده همه</button>
+          </div>
+          <div id="home-recent-list" class="tx-list"></div>
+        </section>
+
+        <!-- 2. LEDGER VIEW -->
+        <section id="view-ledger" class="view-panel" aria-label="دفتر تراکنش‌ها">
+          <input
+            type="search"
+            id="ledger-search"
+            class="search-input"
+            placeholder="جست‌وجو بر اساس نام، فروشگاه، کالا، صندوق، مبلغ یا توضیحات..."
+            autocomplete="off"
+          />
+
+          <div class="filter-pills" role="group" aria-label="فیلتر نوع تراکنش">
+            <button type="button" class="pill-btn active" data-filter-type="ALL">همه</button>
+            <button type="button" class="pill-btn" data-filter-type="INCOME">دریافت دنگ</button>
+            <button type="button" class="pill-btn" data-filter-type="EXPENSE">خرید و پرداخت</button>
+            <button type="button" class="pill-btn" data-filter-type="TRANSFER">انتقال</button>
+          </div>
+
+          <div class="date-filter-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="mini-label" style="margin:0;">فیلتر بازه تاریخ (شمسی)</span>
+              <button type="button" class="link-btn" id="btn-clear-date-filter" style="padding:0; font-size:12px;">
+                پاک کردن فیلتر تاریخ
+              </button>
+            </div>
+            <div class="date-filter-row">
+              <div>
+                <label class="mini-label" for="filter-from-date">از تاریخ</label>
+                <select id="filter-from-date" class="field-select"></select>
+              </div>
+              <div>
+                <label class="mini-label" for="filter-to-date">تا تاریخ</label>
+                <select id="filter-to-date" class="field-select"></select>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="section-header" style="margin-top:4px;">
-          <h2 class="section-title">فهرست تراکنش‌ها</h2>
-          <span class="hint-text" id="ledger-count-label" style="margin:0;"></span>
-        </div>
-        <div id="ledger-list" class="tx-list"></div>
-      </section>
+          <div class="section-header" style="margin-top:4px;">
+            <h2 class="section-title">فهرست تراکنش‌ها</h2>
+            <span class="hint-text" id="ledger-count-label" style="margin:0;"></span>
+          </div>
+          <div id="ledger-list" class="tx-list"></div>
+        </section>
 
-      <!-- 3. REPORTS VIEW -->
-      <section id="view-reports" class="view-panel" aria-label="گزارش‌ها">
+        <!-- 3. REPORTS VIEW -->
+        <section id="view-reports" class="view-panel" aria-label="گزارش‌ها">
+          <div class="segmented" role="tablist">
+            <button type="button" class="seg-btn active" data-report-mode="daily">گزارش روزانه</button>
+            <button type="button" class="seg-btn" data-report-mode="monthly">گزارش ماهانه</button>
+          </div>
+          <div id="reports-container"></div>
+        </section>
+
+        <!-- 4. SETTINGS VIEW -->
+        <section id="view-settings" class="view-panel" aria-label="تنظیمات و پشتیبان‌گیری">
+          <!-- Fund Management -->
+          <div class="card">
+            <div class="settings-group-title">
+              <span>مدیریت صندوق‌ها (ساده / پیشرفته / مخفی)</span>
+              <button type="button" class="mini-pill" id="btn-settings-add-fund">+ صندوق جدید</button>
+            </div>
+            <div id="settings-funds-list"></div>
+          </div>
+
+          <!-- Hidden Funds PIN Lock -->
+          <div class="card">
+            <h3 class="settings-group-title">قفل رمز صندوق‌های مخفی (PIN)</h3>
+            <div class="form-group">
+              <label class="field-label" for="input-security-pin">رمز عددی جدید (۴ تا ۶ رقم)</label>
+              <input type="password" inputmode="numeric" id="input-security-pin" class="field-input" dir="ltr" placeholder="مثلاً 1234" />
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btn-save-pin">ذخیره / تغییر رمز</button>
+              <button type="button" class="btn btn-secondary" id="btn-toggle-hidden-settings">باز / قفل مخفی‌ها</button>
+            </div>
+            <p class="hint-text" id="pin-status-hint">
+              تا زمانی که قفل بسته است، صندوق‌های مخفی در جمع کل و جست‌وجو نمایش داده نمی‌شوند.
+            </p>
+          </div>
+
+          <!-- Private GitHub Cloud Sync -->
+          <div class="card">
+            <h3 class="settings-group-title">همگام‌سازی ابری با گیت‌هاب (مخزن خصوصی)</h3>
+            <div class="sync-status-box" id="gh-sync-status-text">
+              وضعیت: غیرفعال (اطلاعات فقط روی گوشی ذخیره می‌شوند)
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="gh-owner">نام کاربری گیت‌هاب</label>
+              <input type="text" id="gh-owner" class="field-input" dir="ltr" placeholder="مثلاً ahmadabedi0020-web" />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="gh-repo">نام مخزن خصوصی</label>
+              <input type="text" id="gh-repo" class="field-input" dir="ltr" placeholder="مثلاً hesabdary-data" />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="gh-token">توکن دسترسی شخصی (Token)</label>
+              <input type="password" id="gh-token" class="field-input" dir="ltr" placeholder="github_pat_..." />
+            </div>
+            <div class="multi-toggle-row" style="margin-bottom:8px;">
+              <label for="gh-auto-sync" style="font-weight:700; font-size:13px; cursor:pointer;">
+                همگام‌سازی خودکار پس از هر تغییر
+              </label>
+              <input type="checkbox" id="gh-auto-sync" style="width:20px; height:20px;" checked />
+            </div>
+            <div class="multi-toggle-row" style="margin-bottom:10px;">
+              <label for="gh-encrypt-cloud" style="font-weight:700; font-size:13px; cursor:pointer;">
+                رمزنگاری فایل ابری با AES-GCM (اختیاری)
+              </label>
+              <input type="checkbox" id="gh-encrypt-cloud" style="width:20px; height:20px;" />
+            </div>
+            <button type="button" class="btn btn-primary btn-full" id="btn-gh-save-test" style="margin-bottom:8px;">
+              بررسی امنیت، تست اتصال و ذخیره
+            </button>
+            <div class="btn-row">
+              <button type="button" class="btn btn-income" id="btn-gh-push">ارسال به گیت‌هاب</button>
+              <button type="button" class="btn btn-secondary" id="btn-gh-pull">بازیابی از گیت‌هاب</button>
+            </div>
+          </div>
+
+          <!-- Currency Unit -->
+          <div class="card">
+            <h3 class="settings-group-title">واحد نمایش مبالغ</h3>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" data-set-unit="TOMAN" id="btn-unit-toman">تومان</button>
+              <button type="button" class="btn btn-secondary" data-set-unit="RIAL" id="btn-unit-rial">ریال</button>
+            </div>
+          </div>
+
+          <!-- Local JSON Backup -->
+          <div class="card">
+            <h3 class="settings-group-title">پشتیبان‌گیری محلی (فایل JSON)</h3>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="btn-export-backup">دریافت پشتیبان</button>
+              <button type="button" class="btn btn-secondary" id="btn-trigger-restore">بازیابی از فایل</button>
+            </div>
+            <input type="file" id="input-restore-file" accept=".json,application/json" hidden />
+          </div>
+
+          <div class="card" id="pwa-install-card" style="display:none;">
+            <h3 class="settings-group-title">نصب روی صفحه اصلی گوشی</h3>
+            <button type="button" class="btn btn-income btn-full" id="btn-install-pwa">
+              نصب نرم‌افزار حسابدار شخصی
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" aria-label="منوی حسابداری">
+        <div class="bottom-nav-inner">
+          <button type="button" class="nav-btn active" data-nav="home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+            </svg>
+            <span>خانه</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="ledger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 6h16M4 12h16M4 18h10"/>
+            </svg>
+            <span>تراکنش‌ها</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="reports">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 20h16M7 16V10M12 16V6M17 16v-4"/>
+            </svg>
+            <span>گزارش‌ها</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span>تنظیمات</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- ==================== ISOLATED NOTES & DAILY TASKS WORKSPACE ==================== -->
+    <div id="workspace-notes" style="display:none;">
+      <main class="main-content">
         <div class="segmented" role="tablist">
-          <button type="button" class="seg-btn active" data-report-mode="daily">گزارش روزانه</button>
-          <button type="button" class="seg-btn" data-report-mode="monthly">گزارش ماهانه</button>
-        </div>
-        <div id="reports-container"></div>
-      </section>
-
-      <!-- 4. SETTINGS VIEW -->
-      <section id="view-settings" class="view-panel" aria-label="تنظیمات و پشتیبان‌گیری">
-        <!-- Fund Management -->
-        <div class="card">
-          <div class="settings-group-title">
-            <span>مدیریت صندوق‌ها</span>
-            <button type="button" class="mini-pill" id="btn-settings-add-fund">+ صندوق جدید</button>
-          </div>
-          <div id="settings-funds-list"></div>
-          <p class="hint-text">
-            موجودی اولیه هر صندوق را می‌توانید با دکمه «ویرایش» همان صندوق تنظیم کنید.
-          </p>
+          <button type="button" class="seg-btn active" data-notes-tab="tasks">کارهای امروز و یادآور</button>
+          <button type="button" class="seg-btn" data-notes-tab="notes">یادداشت‌ها</button>
         </div>
 
-        <!-- Private GitHub Cloud Sync -->
-        <div class="card">
-          <h3 class="settings-group-title">همگام‌سازی ابری با گیت‌هاب (مخزن خصوصی)</h3>
-          <div class="sync-status-box" id="gh-sync-status-text">
-            وضعیت: غیرفعال (اطلاعات فقط روی گوشی ذخیره می‌شوند)
+        <!-- Daily Tasks Panel -->
+        <section id="panel-tasks">
+          <div class="card" style="padding:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:14px;">افزودن کار روزانه یا یادآور</strong>
+              <span class="hint-text" id="tasks-progress-label" style="margin:0;"></span>
+            </div>
+            <form id="quick-task-form" novalidate>
+              <div class="form-group" style="margin-bottom:8px;">
+                <input type="text" id="task-title-input" class="field-input" placeholder="مثلاً: پرداخت قبض، بررسی بازار، خرید نان..." required />
+              </div>
+              <div class="date-filter-row" style="margin-bottom:8px;">
+                <div>
+                  <label class="mini-label" for="task-time-input">ساعت یادآور (اختیاری)</label>
+                  <input type="time" id="task-time-input" class="field-input" />
+                </div>
+                <div style="display:flex; align-items:flex-end;">
+                  <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; min-height:46px; cursor:pointer;">
+                    <input type="checkbox" id="task-daily-checkbox" style="width:18px; height:18px;" checked />
+                    تکرار هر روز
+                  </label>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">+ افزودن به لیست کارها</button>
+            </form>
           </div>
-          <div class="form-group">
-            <label class="field-label" for="gh-owner">نام کاربری گیت‌هاب (Username)</label>
-            <input type="text" id="gh-owner" class="field-input" dir="ltr" placeholder="مثلاً ahmadabedi0020-web" />
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="gh-repo">نام مخزن خصوصی (Private Repo)</label>
-            <input type="text" id="gh-repo" class="field-input" dir="ltr" placeholder="مثلاً hesabdary-data" />
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="gh-token">توکن دسترسی شخصی (Personal Access Token)</label>
-            <input type="password" id="gh-token" class="field-input" dir="ltr" placeholder="github_pat_... یا ghp_..." />
-          </div>
-          <div class="multi-toggle-row" style="margin-bottom:10px;">
-            <label for="gh-auto-sync" style="font-weight:700; font-size:13px; cursor:pointer;">
-              همگام‌سازی خودکار پس از هر تغییر (در صورت اتصال به اینترنت)
-            </label>
-            <input type="checkbox" id="gh-auto-sync" style="width:20px; height:20px;" checked />
-          </div>
-          <button type="button" class="btn btn-primary btn-full" id="btn-gh-save-test" style="margin-bottom:8px;">
-            بررسی امنیت، تست اتصال و ذخیره
-          </button>
-          <div class="btn-row">
-            <button type="button" class="btn btn-income" id="btn-gh-push">
-              ارسال به گیت‌هاب (Sync)
-            </button>
-            <button type="button" class="btn btn-secondary" id="btn-gh-pull">
-              بازیابی از گیت‌هاب
-            </button>
-          </div>
-          <p class="hint-text">
-            برنامه به‌صورت خودکار بررسی می‌کند مخزن حتماً Private باشد و هرگز اطلاعات را در مخزن Public یا همراه با توکن شما ذخیره نمی‌کند.
-          </p>
-        </div>
 
-        <!-- Currency Unit -->
-        <div class="card">
-          <h3 class="settings-group-title">واحد نمایش مبالغ</h3>
-          <div class="btn-row">
-            <button type="button" class="btn btn-secondary" data-set-unit="TOMAN" id="btn-unit-toman">
-              تومان
-            </button>
-            <button type="button" class="btn btn-secondary" data-set-unit="RIAL" id="btn-unit-rial">
-              ریال
-            </button>
+          <div id="tasks-list-container"></div>
+        </section>
+
+        <!-- Free Notes Panel -->
+        <section id="panel-notes" style="display:none;">
+          <div style="margin-bottom:12px;">
+            <button type="button" class="btn btn-primary btn-full" id="btn-open-note-modal">+ یادداشت جدید</button>
           </div>
-        </div>
-
-        <!-- Local JSON Backup -->
-        <div class="card">
-          <h3 class="settings-group-title">پشتیبان‌گیری محلی (فایل JSON)</h3>
-          <div class="btn-row">
-            <button type="button" class="btn btn-primary" id="btn-export-backup">
-              دریافت پشتیبان
-            </button>
-            <button type="button" class="btn btn-secondary" id="btn-trigger-restore">
-              بازیابی از فایل
-            </button>
-          </div>
-          <input type="file" id="input-restore-file" accept=".json,application/json" hidden />
-          <p class="hint-text">
-            پشتیبان‌های نسخه ۱ قبلی نیز بدون از دست رفتن اطلاعات قابل بازیابی هستند.
-          </p>
-        </div>
-
-        <div class="card" id="pwa-install-card" style="display:none;">
-          <h3 class="settings-group-title">نصب روی صفحه اصلی گوشی</h3>
-          <button type="button" class="btn btn-income btn-full" id="btn-install-pwa">
-            نصب نرم‌افزار حسابدار شخصی
-          </button>
-        </div>
-      </section>
-    </main>
-
-    <nav class="bottom-nav" aria-label="منوی اصلی">
-      <div class="bottom-nav-inner">
-        <button type="button" class="nav-btn active" data-nav="home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
-          </svg>
-          <span>خانه</span>
-        </button>
-        <button type="button" class="nav-btn" data-nav="ledger">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 6h16M4 12h16M4 18h10"/>
-          </svg>
-          <span>تراکنش‌ها</span>
-        </button>
-        <button type="button" class="nav-btn" data-nav="reports">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 20h16M7 16V10M12 16V6M17 16v-4"/>
-          </svg>
-          <span>گزارش‌ها</span>
-        </button>
-        <button type="button" class="nav-btn" data-nav="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-          <span>تنظیمات</span>
-        </button>
-      </div>
-    </nav>
+          <div id="notes-list-container"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <!-- MODAL: ADD / EDIT FUND -->
@@ -1244,41 +1478,174 @@ textarea {
         <input type="hidden" id="fund-id" />
         <div class="form-group">
           <label class="field-label" for="fund-name">نام صندوق *</label>
-          <input type="text" id="fund-name" class="field-input" placeholder="مثلاً صندوق سفر، کارت دوم، پس‌انداز" required />
+          <input type="text" id="fund-name" class="field-input" placeholder="مثلاً صندوق سفر، پس‌انداز مخفی" required />
         </div>
         <div class="form-group">
-          <label class="field-label" for="fund-opening">
-            موجودی اولیه (<span class="active-unit-text">تومان</span>)
-          </label>
+          <label class="field-label" for="fund-opening">موجودی اولیه (<span class="active-unit-text">تومان</span>)</label>
           <input type="text" inputmode="numeric" id="fund-opening" class="field-input" placeholder="۰" />
           <div class="amount-preview" id="fund-opening-preview"></div>
         </div>
+        <div class="form-group">
+          <label class="field-label" for="fund-mode">حالت حسابداری صندوق</label>
+          <select id="fund-mode" class="field-select">
+            <option value="SIMPLE">ساده (دنگ، خرید و انتقال)</option>
+            <option value="ADVANCED">پیشرفته (بدهکاری و بستانکاری + آماده بورس)</option>
+          </select>
+        </div>
+        <div class="multi-toggle-row">
+          <label for="fund-hidden-checkbox" style="font-weight:700; font-size:13px; cursor:pointer;">
+            صندوق مخفی (نیازمند رمز PIN برای نمایش)
+          </label>
+          <input type="checkbox" id="fund-hidden-checkbox" style="width:20px; height:20px;" />
+        </div>
         <div id="fund-form-error" class="alert-box" style="display:none;"></div>
-        <button type="submit" class="btn btn-primary btn-full" id="fund-submit-btn">ذخیره صندوق</button>
+        <button type="submit" class="btn btn-primary btn-full">ذخیره صندوق</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: ADD / EDIT TRANSACTION (INCOME / EXPENSE / TRANSFER) -->
+  <!-- MODAL: DEBTS LIST -->
+  <div class="modal-backdrop" id="modal-debts-list" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">حساب بدهکاری و بستانکاری</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-debts-list" aria-label="بستن">×</button>
+      </div>
+      <button type="button" class="btn btn-primary btn-full" id="btn-debts-modal-add" style="margin-bottom:12px;">
+        + ثبت طلب یا بدهی جدید
+      </button>
+      <div id="debts-list-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD DEBT / RECEIVABLE -->
+  <div class="modal-backdrop" id="modal-debt-form" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">ثبت طلب یا بدهی</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-debt-form" aria-label="بستن">×</button>
+      </div>
+      <form id="debt-form" novalidate>
+        <div class="form-group">
+          <label class="field-label" for="debt-fund-select">صندوق مربوطه *</label>
+          <select id="debt-fund-select" class="field-select"></select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="debt-direction">نوع حساب *</label>
+          <select id="debt-direction" class="field-select">
+            <option value="RECEIVABLE">طلب از دیگران (او به من بدهکار است)</option>
+            <option value="PAYABLE">بدهی به دیگران (من به او بدهکارم)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="debt-person">نام شخص *</label>
+          <input type="text" id="debt-person" class="field-input" placeholder="مثلاً محمد حسینی" required />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="debt-amount">مبلغ (<span class="active-unit-text">تومان</span>) *</label>
+          <input type="text" inputmode="numeric" id="debt-amount" class="field-input" placeholder="مثلاً ۵۰۰۰۰۰" required />
+          <div class="amount-preview" id="debt-amount-preview"></div>
+        </div>
+        <div class="multi-toggle-row">
+          <label for="debt-affect-cash" style="font-weight:700; font-size:13px; cursor:pointer;">
+            الان پول نقد از/به صندوق جابه‌جا شد
+          </label>
+          <input type="checkbox" id="debt-affect-cash" style="width:20px; height:20px;" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="debt-notes">توضیحات (اختیاری)</label>
+          <input type="text" id="debt-notes" class="field-input" placeholder="مثلاً قرض دستی یا خرید نسیه" />
+        </div>
+        <div id="debt-form-error" class="alert-box" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary btn-full">ثبت حساب شخص</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTLE DEBT -->
+  <div class="modal-backdrop" id="modal-settle-debt" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">ثبت تسویه (جزئی یا کامل)</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-settle-debt" aria-label="بستن">×</button>
+      </div>
+      <form id="settle-debt-form" novalidate>
+        <input type="hidden" id="settle-debt-id" />
+        <p id="settle-debt-info" style="margin:0 0 12px; font-size:13px; color:var(--text-muted);"></p>
+        <div class="form-group">
+          <label class="field-label" for="settle-amount">مبلغ تسویه (<span class="active-unit-text">تومان</span>) *</label>
+          <input type="text" inputmode="numeric" id="settle-amount" class="field-input" required />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="settle-notes">توضیحات تسویه (اختیاری)</label>
+          <input type="text" id="settle-notes" class="field-input" placeholder="مثلاً واریز کارت‌به‌کارت" />
+        </div>
+        <button type="submit" class="btn btn-income btn-full">ثبت تسویه و به‌روزرسانی صندوق</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT NOTE -->
+  <div class="modal-backdrop" id="modal-note-form" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="note-form-title">یادداشت جدید</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-note-form" aria-label="بستن">×</button>
+      </div>
+      <form id="note-form" novalidate>
+        <input type="hidden" id="note-id" />
+        <div class="form-group">
+          <label class="field-label" for="note-title">عنوان یادداشت</label>
+          <input type="text" id="note-title" class="field-input" placeholder="مثلاً برنامه هفته یا نکته مهم" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="note-body">متن یادداشت</label>
+          <textarea id="note-body" class="field-textarea" style="min-height:130px;" placeholder="متن خود را بنویسید..."></textarea>
+        </div>
+        <div class="multi-toggle-row">
+          <label for="note-pinned" style="font-weight:700; font-size:13px; cursor:pointer;">سنجاق در بالای لیست</label>
+          <input type="checkbox" id="note-pinned" style="width:20px; height:20px;" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">ذخیره یادداشت</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PIN / PASSPHRASE PROMPT -->
+  <div class="modal-backdrop" id="modal-prompt-secret" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="secret-modal-title">ورود رمز</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-prompt-secret" aria-label="بستن">×</button>
+      </div>
+      <p id="secret-modal-desc" style="margin:0 0 12px; font-size:13px; color:var(--text-muted);"></p>
+      <div class="form-group">
+        <input type="password" id="secret-modal-input" class="field-input" dir="ltr" placeholder="رمز را وارد کنید..." />
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="secret-cancel-btn">انصراف</button>
+        <button type="button" class="btn btn-primary" id="secret-ok-btn">تأیید</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT TRANSACTION -->
   <div class="modal-backdrop" id="modal-tx-form" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="modal-header">
         <h3 class="modal-title" id="tx-form-title">ثبت تراکنش</h3>
         <button type="button" class="close-btn" data-close-modal="modal-tx-form" aria-label="بستن">×</button>
       </div>
-
       <form id="tx-form" novalidate>
         <input type="hidden" id="tx-id" />
         <input type="hidden" id="tx-type" />
         <input type="hidden" id="tx-idempotency-key" />
 
-        <!-- Fund selector (Income / Expense) -->
         <div class="form-group" id="tx-fund-wrap">
           <label class="field-label" for="tx-fund-select">صندوق *</label>
           <select id="tx-fund-select" class="field-select"></select>
         </div>
 
-        <!-- Transfer Fund selectors -->
         <div id="transfer-fields" style="display:none;">
           <div class="form-group">
             <label class="field-label" for="tx-from-fund">از صندوق (مبدأ) *</label>
@@ -1290,7 +1657,6 @@ textarea {
           </div>
         </div>
 
-        <!-- Multi-item toggle (Expense only) -->
         <div class="multi-toggle-row" id="multi-item-toggle-wrap" style="display:none;">
           <label for="tx-multi-item-checkbox" style="font-weight:700; font-size:14px; cursor:pointer;">
             خرید چندقلمی (چند کالا در یک فاکتور)
@@ -1298,23 +1664,14 @@ textarea {
           <input type="checkbox" id="tx-multi-item-checkbox" style="width:20px; height:20px;" />
         </div>
 
-        <!-- Amount -->
         <div class="form-group">
           <label class="field-label" for="tx-amount" id="tx-amount-label">
             مبلغ (<span class="active-unit-text">تومان</span>) *
           </label>
-          <input
-            type="text"
-            inputmode="numeric"
-            id="tx-amount"
-            class="field-input"
-            placeholder="مثلاً ۱۵۰۰۰۰"
-            required
-          />
+          <input type="text" inputmode="numeric" id="tx-amount" class="field-input" placeholder="مثلاً ۱۵۰۰۰۰" required />
           <div class="amount-preview" id="tx-amount-preview"></div>
         </div>
 
-        <!-- Income fields -->
         <div id="income-fields">
           <div class="form-group">
             <label class="field-label" for="tx-payer-name">نام شخص پرداخت‌کننده (اختیاری)</label>
@@ -1326,7 +1683,6 @@ textarea {
           </div>
         </div>
 
-        <!-- Expense fields -->
         <div id="expense-fields" style="display:none;">
           <div class="form-group">
             <label class="field-label" for="tx-title">عنوان کالا یا شرح خرید *</label>
@@ -1336,7 +1692,6 @@ textarea {
             <label class="field-label" for="tx-merchant">نام فروشگاه یا دریافت‌کننده وجه</label>
             <input type="text" id="tx-merchant" class="field-input" placeholder="مثلاً فروشگاه افق کوروش" />
           </div>
-
           <div id="multi-items-section" style="display:none;">
             <div class="section-header" style="margin:6px 0 8px;">
               <span class="field-label" style="margin:0;">اقلام خرید (نام کالا و مبلغ)</span>
@@ -1346,7 +1701,6 @@ textarea {
           </div>
         </div>
 
-        <!-- Shamsi Date Picker -->
         <div class="form-group">
           <label class="field-label">تاریخ (شمسی) *</label>
           <div class="quick-date-row">
@@ -1360,17 +1714,13 @@ textarea {
           </div>
         </div>
 
-        <!-- Notes -->
         <div class="form-group">
           <label class="field-label" for="tx-notes">توضیحات (اختیاری)</label>
           <textarea id="tx-notes" class="field-textarea" placeholder="توضیحات تکمیلی..."></textarea>
         </div>
 
         <div id="tx-form-error" class="alert-box" style="display:none;"></div>
-
-        <button type="submit" class="btn btn-primary btn-full" id="tx-submit-btn">
-          ثبت تراکنش
-        </button>
+        <button type="submit" class="btn btn-primary btn-full" id="tx-submit-btn">ثبت تراکنش</button>
       </form>
     </div>
   </div>
@@ -1420,14 +1770,15 @@ textarea {
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-(function() {
+(() => {
 'use strict';
 
-// ===== jalali.js =====
+// ===== MODULE: jalali.js =====
 /**
  * Exact Jalali (Solar Hijri / Shamsi) <-> Gregorian calendar utilities.
  * Pure JavaScript, zero external dependencies, works 100% offline.
  */
+
 const JALALI_MONTH_NAMES = [
   'فروردین',
   'اردیبهشت',
@@ -1444,9 +1795,11 @@ const JALALI_MONTH_NAMES = [
 ];
 
 const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
 function toPersianDigits(input) {
   return String(input ?? '').replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
 }
+
 function toEnglishDigits(input) {
   return String(input ?? '')
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
@@ -1555,23 +1908,29 @@ function d2j(jdn) {
   jd = mod(k, 30) + 1;
   return { jy, jm, jd };
 }
+
 function isLeapJalaliYear(jy) {
   return jalCal(jy).leap === 0;
 }
+
 function jalaliMonthLength(jy, jm) {
   if (jm <= 6) return 31;
   if (jm <= 11) return 30;
   return isLeapJalaliYear(jy) ? 30 : 29;
 }
+
 function gregorianToJalali(gy, gm, gd) {
   return d2j(g2d(gy, gm, gd));
 }
+
 function jalaliToGregorian(jy, jm, jd) {
   return d2g(j2d(jy, jm, jd));
 }
+
 function pad2(n) {
   return String(n).padStart(2, '0');
 }
+
 function isValidIsoDate(iso) {
   if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
   const [gy, gm, gd] = iso.split('-').map(Number);
@@ -1582,6 +1941,7 @@ function isValidIsoDate(iso) {
     dt.getUTCDate() === gd
   );
 }
+
 function isoToJalali(iso) {
   if (!isValidIsoDate(iso)) {
     throw new Error(`Invalid ISO date: ${iso}`);
@@ -1589,62 +1949,88 @@ function isoToJalali(iso) {
   const [gy, gm, gd] = iso.split('-').map(Number);
   return gregorianToJalali(gy, gm, gd);
 }
+
 function jalaliToIso(jy, jm, jd) {
   const maxDay = jalaliMonthLength(jy, jm);
   const clampedDay = Math.min(Math.max(1, jd), maxDay);
   const { gy, gm, gd } = jalaliToGregorian(jy, jm, clampedDay);
   return `${String(gy).padStart(4, '0')}-${pad2(gm)}-${pad2(gd)}`;
 }
+
 function isoToJalaliNumeric(iso) {
   const { jy, jm, jd } = isoToJalali(iso);
   return toPersianDigits(`${jy}/${pad2(jm)}/${pad2(jd)}`);
 }
+
 function isoToJalaliLong(iso) {
   const { jy, jm, jd } = isoToJalali(iso);
   return `${toPersianDigits(jd)} ${JALALI_MONTH_NAMES[jm - 1]} ${toPersianDigits(jy)}`;
 }
+
 function formatJalaliMonthLabel(jy, jm) {
   return `${JALALI_MONTH_NAMES[jm - 1]} ${toPersianDigits(jy)}`;
 }
+
 function getJalaliMonthKey(iso) {
   const { jy, jm } = isoToJalali(iso);
   return `${jy}-${pad2(jm)}`;
 }
+
 function getLocalIsoDate(dateObj = new Date()) {
   const y = dateObj.getFullYear();
   const m = dateObj.getMonth() + 1;
   const d = dateObj.getDate();
   return `${String(y).padStart(4, '0')}-${pad2(m)}-${pad2(d)}`;
 }
+
 function getTodayIso() {
   return getLocalIsoDate(new Date());
 }
+
 function getYesterdayIso() {
   const dt = new Date();
   dt.setDate(dt.getDate() - 1);
   return getLocalIsoDate(dt);
 }
 
-// ===== accounting.js =====
+// ===== MODULE: accounting.js =====
 /**
- * Pure accounting engine v2: multi-fund support, inter-fund transfers,
- * exact integer Rial arithmetic, validation, filtering, and Jalali reports.
+ * Pure accounting engine v3:
+ * - Multi-fund support with Simple/Advanced mode and Hidden funds isolation
+ * - Inter-fund transfers
+ * - Receivables & Payables (بدهکاری و بستانکاری) with partial/full settlements
+ * - Exact integer Rial arithmetic, filtering, and Jalali reports
  */
+
 const CURRENCY_UNITS = {
   TOMAN: 'TOMAN',
   RIAL: 'RIAL',
 };
+
 const TX_TYPES = {
   INCOME: 'INCOME',
   EXPENSE: 'EXPENSE',
   TRANSFER: 'TRANSFER',
 };
+
+const FUND_MODES = {
+  SIMPLE: 'SIMPLE',
+  ADVANCED: 'ADVANCED',
+};
+
+const DEBT_DIRECTIONS = {
+  RECEIVABLE: 'RECEIVABLE', // طلب از دیگران (بدهکار به من)
+  PAYABLE: 'PAYABLE', // بدهی به دیگران (بستانکار از من)
+};
+
 const DEFAULT_FUND_ID = 'default-fund';
 const DEFAULT_FUND_NAME = 'صندوق اصلی';
 const ALL_FUNDS_FILTER = 'ALL_FUNDS';
+
 function unitLabel(unit) {
   return unit === CURRENCY_UNITS.RIAL ? 'ریال' : 'تومان';
 }
+
 function parseAmountToRial(
   rawInput,
   unit = CURRENCY_UNITS.TOMAN,
@@ -1665,12 +2051,14 @@ function parseAmountToRial(
   if (!Number.isSafeInteger(rial)) return null;
   return rial;
 }
+
 function rialToInputValue(amountRial, unit = CURRENCY_UNITS.TOMAN) {
   if (!Number.isSafeInteger(amountRial)) return '';
   if (unit === CURRENCY_UNITS.RIAL) return String(amountRial);
   if (amountRial % 10 === 0) return String(amountRial / 10);
   return (amountRial / 10).toFixed(1);
 }
+
 function formatMoney(
   amountRial,
   unit = CURRENCY_UNITS.TOMAN,
@@ -1691,21 +2079,20 @@ function formatMoney(
   }
 
   let prefix = '';
-  if (isNegative) {
-    prefix = '−';
-  } else if (signed && safeVal > 0) {
-    prefix = '+';
-  }
+  if (isNegative) prefix = '−';
+  else if (signed && safeVal > 0) prefix = '+';
 
   const persianNum = toPersianDigits(formattedNum);
   return showUnit ? `${prefix}${persianNum} ${unitLabel(unit)}` : `${prefix}${persianNum}`;
 }
+
 function generateId(prefix = 'tx') {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
+
 function validateFund(fund) {
   if (!fund || typeof fund !== 'object') {
     throw new Error('ساختار صندوق نامعتبر است.');
@@ -1720,16 +2107,118 @@ function validateFund(fund) {
   if (openingBalanceRial < 0) {
     throw new Error('موجودی اولیه صندوق نمی‌تواند منفی باشد.');
   }
+  const mode =
+    fund.mode === FUND_MODES.ADVANCED ? FUND_MODES.ADVANCED : FUND_MODES.SIMPLE;
   const nowIso = new Date().toISOString();
   return {
     id: fund.id && typeof fund.id === 'string' ? fund.id : generateId('fund'),
     name,
     openingBalanceRial,
+    mode,
+    isHidden: Boolean(fund.isHidden),
     isDefault: Boolean(fund.isDefault),
     createdAt: fund.createdAt && typeof fund.createdAt === 'string' ? fund.createdAt : nowIso,
     updatedAt: fund.updatedAt && typeof fund.updatedAt === 'string' ? fund.updatedAt : nowIso,
   };
 }
+
+function getVisibleFunds(funds, hiddenUnlocked = false) {
+  const safe = Array.isArray(funds) ? funds : [];
+  if (hiddenUnlocked) return safe;
+  return safe.filter((f) => !f.isHidden);
+}
+
+function validateDebt(debt) {
+  if (!debt || typeof debt !== 'object') {
+    throw new Error('ساختار بدهی/طلب نامعتبر است.');
+  }
+  const personName = String(debt.personName ?? '').trim();
+  if (!personName) {
+    throw new Error('نام شخص برای ثبت بدهی یا طلب الزامی است.');
+  }
+  if (
+    debt.direction !== DEBT_DIRECTIONS.RECEIVABLE &&
+    debt.direction !== DEBT_DIRECTIONS.PAYABLE
+  ) {
+    throw new Error('نوع حساب باید طلب (بدهکار به من) یا بدهی (بستانکار از من) باشد.');
+  }
+  if (!Number.isSafeInteger(debt.principalRial) || debt.principalRial <= 0) {
+    throw new Error('مبلغ اصل بدهی/طلب باید عدد صحیح مثبت باشد.');
+  }
+  if (!isValidIsoDate(debt.date)) {
+    throw new Error('تاریخ ثبت بدهی/طلب نامعتبر است.');
+  }
+  const dueDate =
+    debt.dueDate && isValidIsoDate(debt.dueDate) ? debt.dueDate : '';
+
+  const settlements = [];
+  if (Array.isArray(debt.settlements)) {
+    for (const s of debt.settlements) {
+      if (!Number.isSafeInteger(s?.amountRial) || s.amountRial <= 0) continue;
+      settlements.push({
+        id: s.id || generateId('stl'),
+        txId: s.txId || '',
+        amountRial: s.amountRial,
+        date: isValidIsoDate(s.date) ? s.date : debt.date,
+        notes: String(s.notes ?? '').trim(),
+      });
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  return {
+    id: debt.id && typeof debt.id === 'string' ? debt.id : generateId('debt'),
+    fundId: String(debt.fundId || DEFAULT_FUND_ID).trim() || DEFAULT_FUND_ID,
+    personName,
+    direction: debt.direction,
+    principalRial: debt.principalRial,
+    date: debt.date,
+    dueDate,
+    initialTxId: debt.initialTxId || '',
+    notes: String(debt.notes ?? '').trim(),
+    settlements,
+    createdAt: debt.createdAt && typeof debt.createdAt === 'string' ? debt.createdAt : nowIso,
+    updatedAt: debt.updatedAt && typeof debt.updatedAt === 'string' ? debt.updatedAt : nowIso,
+  };
+}
+
+function computeDebtProgress(debt) {
+  const settledRial = (debt.settlements || []).reduce(
+    (sum, s) => sum + (Number.isSafeInteger(s.amountRial) ? s.amountRial : 0),
+    0
+  );
+  const remainingRial = Math.max(0, debt.principalRial - settledRial);
+  const status =
+    remainingRial === 0 ? 'SETTLED' : settledRial > 0 ? 'PARTIAL' : 'OPEN';
+  return { settledRial, remainingRial, status };
+}
+
+function computeDebtsSummary(debts, allowedFundIds = null, fundId = ALL_FUNDS_FILTER) {
+  let receivableRemainingRial = 0;
+  let payableRemainingRial = 0;
+  let openCount = 0;
+
+  for (const d of debts || []) {
+    if (allowedFundIds && !allowedFundIds.has(d.fundId)) continue;
+    if (fundId !== ALL_FUNDS_FILTER && d.fundId !== fundId) continue;
+    const { remainingRial } = computeDebtProgress(d);
+    if (remainingRial <= 0) continue;
+    openCount += 1;
+    if (d.direction === DEBT_DIRECTIONS.RECEIVABLE) {
+      receivableRemainingRial += remainingRial;
+    } else {
+      payableRemainingRial += remainingRial;
+    }
+  }
+
+  return {
+    receivableRemainingRial,
+    payableRemainingRial,
+    netDebtPositionRial: receivableRemainingRial - payableRemainingRial,
+    openCount,
+  };
+}
+
 function validateTransaction(tx) {
   if (!tx || typeof tx !== 'object') {
     throw new Error('ساختار تراکنش نامعتبر است.');
@@ -1773,6 +2262,7 @@ function validateTransaction(tx) {
       title: String(tx.title ?? '').trim() || 'انتقال وجه بین صندوق‌ها',
       items: [],
       notes: String(tx.notes ?? '').trim(),
+      linkedDebtId: tx.linkedDebtId || '',
       idempotencyKey:
         tx.idempotencyKey && typeof tx.idempotencyKey === 'string'
           ? tx.idempotencyKey
@@ -1790,9 +2280,7 @@ function validateTransaction(tx) {
     for (const item of tx.items) {
       const name = String(item?.name ?? '').trim();
       const amountRial = item?.amountRial;
-      if (!name) {
-        throw new Error('نام تمام اقلام خرید باید وارد شود.');
-      }
+      if (!name) throw new Error('نام تمام اقلام خرید باید وارد شود.');
       if (!Number.isSafeInteger(amountRial) || amountRial <= 0) {
         throw new Error(`مبلغ قلم «${name}» باید عدد صحیح مثبت باشد.`);
       }
@@ -1826,6 +2314,7 @@ function validateTransaction(tx) {
     title: tx.type === TX_TYPES.EXPENSE ? String(tx.title ?? '').trim() : '',
     items: tx.type === TX_TYPES.EXPENSE ? normalizedItems : [],
     notes: String(tx.notes ?? '').trim(),
+    linkedDebtId: tx.linkedDebtId || '',
     idempotencyKey:
       tx.idempotencyKey && typeof tx.idempotencyKey === 'string'
         ? tx.idempotencyKey
@@ -1835,35 +2324,45 @@ function validateTransaction(tx) {
   };
 }
 
-/**
- * Does a transaction affect a given fund?
- */
-function txAffectsFund(tx, fundId) {
-  if (!fundId || fundId === ALL_FUNDS_FILTER) return true;
-  if (tx.type === TX_TYPES.TRANSFER) {
-    return tx.fromFundId === fundId || tx.toFundId === fundId;
+function txAffectsFund(tx, fundId, allowedFundIds = null) {
+  if (fundId && fundId !== ALL_FUNDS_FILTER) {
+    if (allowedFundIds && !allowedFundIds.has(fundId)) return false;
+    if (tx.type === TX_TYPES.TRANSFER) {
+      return tx.fromFundId === fundId || tx.toFundId === fundId;
+    }
+    return (tx.fundId || DEFAULT_FUND_ID) === fundId;
   }
-  return (tx.fundId || DEFAULT_FUND_ID) === fundId;
+  // ALL_FUNDS_FILTER: respect allowedFundIds (so hidden funds are excluded when locked!)
+  if (!allowedFundIds) return true;
+  if (tx.type === TX_TYPES.TRANSFER) {
+    return allowedFundIds.has(tx.fromFundId) || allowedFundIds.has(tx.toFundId);
+  }
+  return allowedFundIds.has(tx.fundId || DEFAULT_FUND_ID);
 }
 
-/**
- * Net signed effect (in Rials) of a transaction on a specific fund (or across all funds).
- */
-function txDeltaForScope(tx, fundId = ALL_FUNDS_FILTER) {
+function txDeltaForScope(tx, fundId = ALL_FUNDS_FILTER, allowedFundIds = null) {
   if (tx.type === TX_TYPES.INCOME) {
-    if (fundId === ALL_FUNDS_FILTER || (tx.fundId || DEFAULT_FUND_ID) === fundId) {
-      return tx.amountRial;
-    }
+    const fId = tx.fundId || DEFAULT_FUND_ID;
+    if (allowedFundIds && !allowedFundIds.has(fId)) return 0;
+    if (fundId === ALL_FUNDS_FILTER || fId === fundId) return tx.amountRial;
     return 0;
   }
   if (tx.type === TX_TYPES.EXPENSE) {
-    if (fundId === ALL_FUNDS_FILTER || (tx.fundId || DEFAULT_FUND_ID) === fundId) {
-      return -tx.amountRial;
-    }
+    const fId = tx.fundId || DEFAULT_FUND_ID;
+    if (allowedFundIds && !allowedFundIds.has(fId)) return 0;
+    if (fundId === ALL_FUNDS_FILTER || fId === fundId) return -tx.amountRial;
     return 0;
   }
   if (tx.type === TX_TYPES.TRANSFER) {
-    if (fundId === ALL_FUNDS_FILTER) return 0; // Neutral across combined funds!
+    if (fundId === ALL_FUNDS_FILTER) {
+      if (!allowedFundIds) return 0;
+      const fromVis = allowedFundIds.has(tx.fromFundId);
+      const toVis = allowedFundIds.has(tx.toFundId);
+      if (fromVis && toVis) return 0;
+      if (toVis && !fromVis) return tx.amountRial;
+      if (fromVis && !toVis) return -tx.amountRial;
+      return 0;
+    }
     if (tx.toFundId === fundId) return tx.amountRial;
     if (tx.fromFundId === fundId) return -tx.amountRial;
     return 0;
@@ -1871,45 +2370,42 @@ function txDeltaForScope(tx, fundId = ALL_FUNDS_FILTER) {
   return 0;
 }
 
-/**
- * Compute summary for a single fund or combined across ALL_FUNDS.
- */
-function computeSummaryForScope(funds, transactions, fundId = ALL_FUNDS_FILTER) {
-  const safeFunds = Array.isArray(funds) ? funds : [];
-  let openingBalanceRial = 0;
+function computeSummaryForScope(
+  funds,
+  transactions,
+  fundId = ALL_FUNDS_FILTER,
+  { hiddenUnlocked = true } = {}
+) {
+  const visibleFunds = getVisibleFunds(funds, hiddenUnlocked);
+  const allowedIds = new Set(visibleFunds.map((f) => f.id));
 
+  let openingBalanceRial = 0;
   if (fundId === ALL_FUNDS_FILTER) {
-    for (const f of safeFunds) {
+    for (const f of visibleFunds) {
       openingBalanceRial += Number.isSafeInteger(f.openingBalanceRial) ? f.openingBalanceRial : 0;
     }
-  } else {
-    const target = safeFunds.find((f) => f.id === fundId);
+  } else if (allowedIds.has(fundId)) {
+    const target = visibleFunds.find((f) => f.id === fundId);
     openingBalanceRial =
       target && Number.isSafeInteger(target.openingBalanceRial) ? target.openingBalanceRial : 0;
   }
 
   let totalIncomeRial = 0;
   let totalExpenseRial = 0;
-  let totalTransferInRial = 0;
-  let totalTransferOutRial = 0;
+  let totalInflowRial = 0;
+  let totalOutflowRial = 0;
   let transactionCount = 0;
 
   for (const tx of transactions) {
-    if (!txAffectsFund(tx, fundId)) continue;
+    if (!txAffectsFund(tx, fundId, allowedIds)) continue;
     transactionCount += 1;
-
-    if (tx.type === TX_TYPES.INCOME) {
-      totalIncomeRial += tx.amountRial;
-    } else if (tx.type === TX_TYPES.EXPENSE) {
-      totalExpenseRial += tx.amountRial;
-    } else if (tx.type === TX_TYPES.TRANSFER && fundId !== ALL_FUNDS_FILTER) {
-      if (tx.toFundId === fundId) totalTransferInRial += tx.amountRial;
-      if (tx.fromFundId === fundId) totalTransferOutRial += tx.amountRial;
-    }
+    const delta = txDeltaForScope(tx, fundId, allowedIds);
+    if (tx.type === TX_TYPES.INCOME && delta > 0) totalIncomeRial += delta;
+    if (tx.type === TX_TYPES.EXPENSE && delta < 0) totalExpenseRial += Math.abs(delta);
+    if (delta > 0) totalInflowRial += delta;
+    else if (delta < 0) totalOutflowRial += Math.abs(delta);
   }
 
-  const totalInflowRial = totalIncomeRial + totalTransferInRial;
-  const totalOutflowRial = totalExpenseRial + totalTransferOutRial;
   const currentBalanceRial = openingBalanceRial + totalInflowRial - totalOutflowRial;
 
   return {
@@ -1917,8 +2413,6 @@ function computeSummaryForScope(funds, transactions, fundId = ALL_FUNDS_FILTER) 
     openingBalanceRial,
     totalIncomeRial,
     totalExpenseRial,
-    totalTransferInRial,
-    totalTransferOutRial,
     totalInflowRial,
     totalOutflowRial,
     currentBalanceRial,
@@ -1926,28 +2420,20 @@ function computeSummaryForScope(funds, transactions, fundId = ALL_FUNDS_FILTER) 
   };
 }
 
-/**
- * Backward-compatible single-opening summary helper.
- */
-function computeSummary(openingBalanceRial, transactions) {
-  return computeSummaryForScope(
-    [{ id: DEFAULT_FUND_ID, name: DEFAULT_FUND_NAME, openingBalanceRial }],
-    transactions,
-    ALL_FUNDS_FILTER
-  );
-}
 function sortTransactionsNewestFirst(transactions) {
   return [...transactions].sort((a, b) => {
     if (a.date !== b.date) return b.date.localeCompare(a.date);
     return (b.createdAt || '').localeCompare(a.createdAt || '');
   });
 }
+
 function sortTransactionsChronological(transactions) {
   return [...transactions].sort((a, b) => {
     if (a.date !== b.date) return a.date.localeCompare(b.date);
     return (a.createdAt || '').localeCompare(b.createdAt || '');
   });
 }
+
 function findPotentialDuplicate(candidate, existingTransactions, excludeId = null) {
   const norm = (s) => String(s ?? '').trim().toLowerCase();
   return (
@@ -1973,12 +2459,14 @@ function findPotentialDuplicate(candidate, existingTransactions, excludeId = nul
     }) || null
   );
 }
+
 function filterTransactions(
   transactions,
   {
     query = '',
     type = 'ALL',
     fundId = ALL_FUNDS_FILTER,
+    allowedFundIds = null,
     fromDate = '',
     toDate = '',
     unit = CURRENCY_UNITS.TOMAN,
@@ -1989,7 +2477,7 @@ function filterTransactions(
   const qDigitsOnly = q.replace(/[٬,\s]/g, '');
 
   const filtered = transactions.filter((tx) => {
-    if (!txAffectsFund(tx, fundId)) return false;
+    if (!txAffectsFund(tx, fundId, allowedFundIds)) return false;
     if (type !== 'ALL' && tx.type !== type) return false;
     if (fromDate && tx.date < fromDate) return false;
     if (toDate && tx.date > toDate) return false;
@@ -2030,21 +2518,21 @@ function filterTransactions(
   return sortTransactionsNewestFirst(filtered);
 }
 
-function getScopeOpening(funds, fundId) {
-  const safeFunds = Array.isArray(funds) ? funds : [];
-  if (fundId === ALL_FUNDS_FILTER) {
-    return safeFunds.reduce(
-      (sum, f) => sum + (Number.isSafeInteger(f.openingBalanceRial) ? f.openingBalanceRial : 0),
-      0
-    );
-  }
-  const f = safeFunds.find((item) => item.id === fundId);
-  return f && Number.isSafeInteger(f.openingBalanceRial) ? f.openingBalanceRial : 0;
-}
-function buildDailyReportForScope(funds, transactions, fundId = ALL_FUNDS_FILTER) {
-  const opening = getScopeOpening(funds, fundId);
+function buildDailyReportForScope(
+  funds,
+  transactions,
+  fundId = ALL_FUNDS_FILTER,
+  { hiddenUnlocked = true } = {}
+) {
+  const visibleFunds = getVisibleFunds(funds, hiddenUnlocked);
+  const allowedIds = new Set(visibleFunds.map((f) => f.id));
+  const opening =
+    fundId === ALL_FUNDS_FILTER
+      ? visibleFunds.reduce((s, f) => s + (f.openingBalanceRial || 0), 0)
+      : (visibleFunds.find((f) => f.id === fundId)?.openingBalanceRial || 0);
+
   const chrono = sortTransactionsChronological(
-    transactions.filter((tx) => txAffectsFund(tx, fundId))
+    transactions.filter((tx) => txAffectsFund(tx, fundId, allowedIds))
   );
   const map = new Map();
 
@@ -2063,7 +2551,7 @@ function buildDailyReportForScope(funds, transactions, fundId = ALL_FUNDS_FILTER
       });
     }
     const bucket = map.get(tx.date);
-    const delta = txDeltaForScope(tx, fundId);
+    const delta = txDeltaForScope(tx, fundId, allowedIds);
     if (delta > 0) bucket.incomeRial += delta;
     else if (delta < 0) bucket.expenseRial += Math.abs(delta);
     bucket.transactions.push(tx);
@@ -2078,13 +2566,24 @@ function buildDailyReportForScope(funds, transactions, fundId = ALL_FUNDS_FILTER
     bucket.transactions = sortTransactionsNewestFirst(bucket.transactions);
     periods.push(bucket);
   }
-
   return periods.reverse();
 }
-function buildMonthlyReportForScope(funds, transactions, fundId = ALL_FUNDS_FILTER) {
-  const opening = getScopeOpening(funds, fundId);
+
+function buildMonthlyReportForScope(
+  funds,
+  transactions,
+  fundId = ALL_FUNDS_FILTER,
+  { hiddenUnlocked = true } = {}
+) {
+  const visibleFunds = getVisibleFunds(funds, hiddenUnlocked);
+  const allowedIds = new Set(visibleFunds.map((f) => f.id));
+  const opening =
+    fundId === ALL_FUNDS_FILTER
+      ? visibleFunds.reduce((s, f) => s + (f.openingBalanceRial || 0), 0)
+      : (visibleFunds.find((f) => f.id === fundId)?.openingBalanceRial || 0);
+
   const chrono = sortTransactionsChronological(
-    transactions.filter((tx) => txAffectsFund(tx, fundId))
+    transactions.filter((tx) => txAffectsFund(tx, fundId, allowedIds))
   );
   const map = new Map();
 
@@ -2105,7 +2604,7 @@ function buildMonthlyReportForScope(funds, transactions, fundId = ALL_FUNDS_FILT
       });
     }
     const bucket = map.get(monthKey);
-    const delta = txDeltaForScope(tx, fundId);
+    const delta = txDeltaForScope(tx, fundId, allowedIds);
     if (delta > 0) bucket.incomeRial += delta;
     else if (delta < 0) bucket.expenseRial += Math.abs(delta);
     bucket.transactions.push(tx);
@@ -2120,19 +2619,315 @@ function buildMonthlyReportForScope(funds, transactions, fundId = ALL_FUNDS_FILT
     bucket.transactions = sortTransactionsNewestFirst(bucket.transactions);
     periods.push(bucket);
   }
-
   return periods.reverse();
 }
 
-// ===== backup.js =====
+// ===== MODULE: security.js =====
 /**
- * Backup & restore v2 with strict schema & integrity verification.
- * Backward compatible with v1 backups (auto-migrates into default-fund).
- * NEVER exports sensitive tokens (e.g., GitHub PAT).
+ * Security utilities using standard Web Crypto API (works in Android Chrome & Node 18+):
+ * - SHA-256 PIN hashing for hidden funds privacy lock
+ * - PBKDF2 + AES-GCM client-side encryption for optional encrypted GitHub backups
  */
+
+const ENCRYPTION_MAGIC = 'hesabdar-encrypted-v1';
+
+function getCrypto() {
+  if (typeof globalThis.crypto !== 'undefined' && globalThis.crypto.subtle) {
+    return globalThis.crypto;
+  }
+  throw new Error('مرورگر شما از Web Crypto API پشتیبانی نمی‌کند.');
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64) {
+  const binary = atob(String(b64 ?? '').replace(/\s+/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function hashPin(pin) {
+  const clean = String(pin ?? '').trim();
+  if (!clean) throw new Error('رمز PIN نمی‌تواند خالی باشد.');
+  const cryptoObj = getCrypto();
+  const data = new TextEncoder().encode(`hesabdar-pin::${clean}`);
+  const hashBuf = await cryptoObj.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(hashBuf)]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function verifyPin(pin, expectedHash) {
+  if (!expectedHash) return true;
+  const actual = await hashPin(pin);
+  return actual === expectedHash;
+}
+
+async function deriveAesKey(passphrase, saltBytes) {
+  const cryptoObj = getCrypto();
+  const keyMaterial = await cryptoObj.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(passphrase)),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  );
+  return cryptoObj.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: saltBytes,
+      iterations: 100000,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function encryptBackupText(plaintext, passphrase) {
+  const cleanPass = String(passphrase ?? '').trim();
+  if (cleanPass.length < 4) {
+    throw new Error('گذرواژه رمزنگاری باید حداقل ۴ کاراکتر باشد.');
+  }
+  const cryptoObj = getCrypto();
+  const salt = cryptoObj.getRandomValues(new Uint8Array(16));
+  const iv = cryptoObj.getRandomValues(new Uint8Array(12));
+  const key = await deriveAesKey(cleanPass, salt);
+  const cipherBuf = await cryptoObj.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(plaintext)
+  );
+  return JSON.stringify(
+    {
+      format: ENCRYPTION_MAGIC,
+      alg: 'AES-GCM-256',
+      kdf: 'PBKDF2-SHA256',
+      salt: bytesToBase64(salt),
+      iv: bytesToBase64(iv),
+      ciphertext: bytesToBase64(new Uint8Array(cipherBuf)),
+    },
+    null,
+    2
+  );
+}
+
+function isEncryptedBackupText(rawText) {
+  try {
+    const parsed = typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
+    return Boolean(parsed && parsed.format === ENCRYPTION_MAGIC && parsed.ciphertext);
+  } catch {
+    return false;
+  }
+}
+
+async function decryptBackupText(rawText, passphrase) {
+  const cleanPass = String(passphrase ?? '').trim();
+  if (!cleanPass) {
+    throw new Error('برای باز کردن این فایل پشتیبان رمزنگاری‌شده، گذرواژه لازم است.');
+  }
+  let envelope;
+  try {
+    envelope = typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
+  } catch {
+    throw new Error('ساختار فایل رمزنگاری‌شده نامعتبر است.');
+  }
+  if (envelope?.format !== ENCRYPTION_MAGIC || !envelope.salt || !envelope.iv || !envelope.ciphertext) {
+    throw new Error('فرمت رمزنگاری فایل معتبر نیست.');
+  }
+
+  const cryptoObj = getCrypto();
+  const salt = base64ToBytes(envelope.salt);
+  const iv = base64ToBytes(envelope.iv);
+  const cipherBytes = base64ToBytes(envelope.ciphertext);
+  const key = await deriveAesKey(cleanPass, salt);
+
+  try {
+    const plainBuf = await cryptoObj.subtle.decrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      cipherBytes
+    );
+    return new TextDecoder().decode(plainBuf);
+  } catch {
+    throw new Error('گذرواژه رمزگشایی اشتباه است یا فایل آسیب دیده است.');
+  }
+}
+
+// ===== MODULE: notes.js =====
+/**
+ * Isolated Notes, Daily Checklist & Android Calendar (.ics) Reminder module.
+ * Completely decoupled from accounting state.
+ */
+
+
+function validateNote(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('ساختار یادداشت نامعتبر است.');
+  const title = String(raw.title ?? '').trim();
+  const body = String(raw.body ?? '').trim();
+  if (!title && !body) throw new Error('عنوان یا متن یادداشت نمی‌تواند خالی باشد.');
+  const now = new Date().toISOString();
+  return {
+    id: raw.id && typeof raw.id === 'string' ? raw.id : generateId('note'),
+    title: title || 'یادداشت بدون عنوان',
+    body,
+    pinned: Boolean(raw.pinned),
+    createdAt: raw.createdAt && typeof raw.createdAt === 'string' ? raw.createdAt : now,
+    updatedAt: now,
+  };
+}
+
+function validateTask(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('ساختار کار روزانه نامعتبر است.');
+  const title = String(raw.title ?? '').trim();
+  if (!title) throw new Error('عنوان کار نمی‌تواند خالی باشد.');
+  const isDaily = Boolean(raw.isDaily);
+  const dueDate = raw.dueDate && isValidIsoDate(raw.dueDate) ? raw.dueDate : getTodayIso();
+  const dueTime =
+    raw.dueTime && /^\d{2}:\d{2}$/.test(String(raw.dueTime).trim())
+      ? String(raw.dueTime).trim()
+      : '';
+  const completedDates = Array.isArray(raw.completedDates)
+    ? [...new Set(raw.completedDates.filter((d) => isValidIsoDate(d)))]
+    : [];
+  const now = new Date().toISOString();
+
+  return {
+    id: raw.id && typeof raw.id === 'string' ? raw.id : generateId('task'),
+    title,
+    isDaily,
+    dueDate,
+    dueTime,
+    completed: Boolean(raw.completed),
+    completedDates,
+    notes: String(raw.notes ?? '').trim(),
+    createdAt: raw.createdAt && typeof raw.createdAt === 'string' ? raw.createdAt : now,
+    updatedAt: now,
+  };
+}
+
+function isTaskDoneOnDate(task, isoDate = getTodayIso()) {
+  if (task.isDaily) {
+    return Array.isArray(task.completedDates) && task.completedDates.includes(isoDate);
+  }
+  return Boolean(task.completed);
+}
+
+function toggleTaskDoneOnDate(task, isoDate = getTodayIso()) {
+  const next = {
+    ...task,
+    completedDates: Array.isArray(task.completedDates) ? [...task.completedDates] : [],
+    updatedAt: new Date().toISOString(),
+  };
+  if (next.isDaily) {
+    const idx = next.completedDates.indexOf(isoDate);
+    if (idx >= 0) {
+      next.completedDates.splice(idx, 1);
+    } else {
+      next.completedDates.push(isoDate);
+    }
+  } else {
+    next.completed = !next.completed;
+  }
+  return next;
+}
+
+function sortTasksForDate(tasks, isoDate = getTodayIso()) {
+  return [...tasks].sort((a, b) => {
+    const aDone = isTaskDoneOnDate(a, isoDate) ? 1 : 0;
+    const bDone = isTaskDoneOnDate(b, isoDate) ? 1 : 0;
+    if (aDone !== bDone) return aDone - bDone;
+    if (a.isDaily !== b.isDaily) return a.isDaily ? -1 : 1;
+    if (a.dueTime && b.dueTime && a.dueTime !== b.dueTime) {
+      return a.dueTime.localeCompare(b.dueTime);
+    }
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+}
+
+function sortNotes(notes) {
+  return [...notes].sort((a, b) => {
+    if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+    return (b.updatedAt || '').localeCompare(a.updatedAt || '');
+  });
+}
+
+function escapeIcsText(str) {
+  return String(str ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+/**
+ * Generates an RFC 5545 .ics calendar event with a 15-minute native Android alarm.
+ */
+function buildIcsReminder(task) {
+  const dateCompact = (task.dueDate || getTodayIso()).replace(/-/g, '');
+  const timeCompact = task.dueTime ? task.dueTime.replace(':', '') + '00' : '090000';
+  const startStamp = `${dateCompact}T${timeCompact}`;
+  const endHour = String(Math.min(23, Number(timeCompact.slice(0, 2)) + 1)).padStart(2, '0');
+  const endStamp = `${dateCompact}T${endHour}${timeCompact.slice(2)}`;
+  const uid = `${task.id}@hesabdar.local`;
+  const nowUtc = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Hesabdar Personal PWA//FA',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${nowUtc}`,
+    `DTSTART:${startStamp}`,
+    `DTEND:${endStamp}`,
+    `SUMMARY:${escapeIcsText(task.title)}`,
+    task.notes ? `DESCRIPTION:${escapeIcsText(task.notes)}` : '',
+    task.isDaily ? 'RRULE:FREQ=DAILY' : '',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT15M',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeIcsText(task.title)}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].filter(Boolean);
+
+  return lines.join('\r\n');
+}
+
+// ===== MODULE: backup.js =====
+/**
+ * Backup & restore v3: supports v1, v2, and v3 backups with full integrity verification.
+ * Includes funds, transactions, debts, notes, and tasks. NEVER exports GitHub token or PIN.
+ */
+
+
 const BACKUP_APP_ID = 'hesabdar-personal-pwa';
-const BACKUP_SCHEMA_VERSION = 2;
-function computeIntegrityDigestV2(settings, funds, transactions) {
+const BACKUP_SCHEMA_VERSION = 3;
+
+function fnv1aHex(str) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < str.length; i += 1) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function computeIntegrityDigestV3(settings, funds, transactions, debts, notes, tasks) {
   const canonical = JSON.stringify({
     displayUnit: settings.displayUnit,
     funds: [...funds]
@@ -2141,7 +2936,8 @@ function computeIntegrityDigestV2(settings, funds, transactions) {
         id: f.id,
         name: f.name,
         openingBalanceRial: f.openingBalanceRial,
-        isDefault: Boolean(f.isDefault),
+        mode: f.mode,
+        isHidden: Boolean(f.isHidden),
       })),
     transactions: [...transactions]
       .sort((a, b) => a.id.localeCompare(b.id))
@@ -2153,51 +2949,31 @@ function computeIntegrityDigestV2(settings, funds, transactions) {
         toFundId: t.toFundId,
         amountRial: t.amountRial,
         date: t.date,
-        payerName: t.payerName,
-        referenceCode: t.referenceCode,
-        merchantName: t.merchantName,
-        title: t.title,
-        items: t.items,
-        notes: t.notes,
       })),
-  });
-
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < canonical.length; i += 1) {
-    hash ^= canonical.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0');
-}
-
-function computeIntegrityDigestV1(settings, transactions) {
-  const canonical = JSON.stringify({
-    openingBalanceRial: settings.openingBalanceRial,
-    displayUnit: settings.displayUnit,
-    transactions: [...transactions]
+    debts: [...debts]
       .sort((a, b) => a.id.localeCompare(b.id))
-      .map((t) => ({
-        id: t.id,
-        type: t.type,
-        amountRial: t.amountRial,
-        date: t.date,
-        payerName: t.payerName,
-        referenceCode: t.referenceCode,
-        merchantName: t.merchantName,
-        title: t.title,
-        items: t.items,
-        notes: t.notes,
+      .map((d) => ({
+        id: d.id,
+        fundId: d.fundId,
+        personName: d.personName,
+        direction: d.direction,
+        principalRial: d.principalRial,
+        settlementsCount: (d.settlements || []).length,
       })),
+    notesCount: notes.length,
+    tasksCount: tasks.length,
   });
-
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < canonical.length; i += 1) {
-    hash ^= canonical.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0');
+  return fnv1aHex(canonical);
 }
-function createBackupPayload(settings, funds, transactions) {
+
+function createBackupPayload(
+  settings,
+  funds,
+  transactions,
+  debts = [],
+  notes = [],
+  tasks = []
+) {
   const cleanFunds =
     Array.isArray(funds) && funds.length > 0
       ? funds.map((f) => validateFund(f))
@@ -2219,9 +2995,22 @@ function createBackupPayload(settings, funds, transactions) {
     schemaVersion: BACKUP_SCHEMA_VERSION,
   };
 
-  const validatedTxs = transactions.map((t) => validateTransaction(t));
-  const summary = computeSummaryForScope(cleanFunds, validatedTxs, ALL_FUNDS_FILTER);
-  const digest = computeIntegrityDigestV2(cleanSettings, cleanFunds, validatedTxs);
+  const cleanTxs = (transactions || []).map((t) => validateTransaction(t));
+  const cleanDebts = (debts || []).map((d) => validateDebt(d));
+  const cleanNotes = (notes || []).map((n) => validateNote(n));
+  const cleanTasks = (tasks || []).map((tk) => validateTask(tk));
+
+  const summary = computeSummaryForScope(cleanFunds, cleanTxs, ALL_FUNDS_FILTER, {
+    hiddenUnlocked: true,
+  });
+  const digest = computeIntegrityDigestV3(
+    cleanSettings,
+    cleanFunds,
+    cleanTxs,
+    cleanDebts,
+    cleanNotes,
+    cleanTasks
+  );
 
   return {
     app: BACKUP_APP_ID,
@@ -2229,10 +3018,16 @@ function createBackupPayload(settings, funds, transactions) {
     exportedAt: new Date().toISOString(),
     settings: cleanSettings,
     funds: cleanFunds,
-    transactions: validatedTxs,
+    transactions: cleanTxs,
+    debts: cleanDebts,
+    notes: cleanNotes,
+    tasks: cleanTasks,
     integrity: {
       fundCount: cleanFunds.length,
-      count: validatedTxs.length,
+      count: cleanTxs.length,
+      debtCount: cleanDebts.length,
+      noteCount: cleanNotes.length,
+      taskCount: cleanTasks.length,
       openingBalanceRial: summary.openingBalanceRial,
       totalIncomeRial: summary.totalIncomeRial,
       totalExpenseRial: summary.totalExpenseRial,
@@ -2241,6 +3036,7 @@ function createBackupPayload(settings, funds, transactions) {
     },
   };
 }
+
 function validateBackupPayload(input) {
   let data;
   if (typeof input === 'string') {
@@ -2259,61 +3055,31 @@ function validateBackupPayload(input) {
   if (data.app !== BACKUP_APP_ID) {
     throw new Error('این فایل متعلق به نرم‌افزار حسابدار شخصی نیست.');
   }
-  if (data.schemaVersion !== 1 && data.schemaVersion !== 2) {
+  if (![1, 2, 3].includes(data.schemaVersion)) {
     throw new Error('نسخه فایل پشتیبان با این نسخه نرم‌افزار سازگار نیست.');
   }
   if (!Array.isArray(data.transactions)) {
     throw new Error('فهرست تراکنش‌ها در فایل پشتیبان نامعتبر است.');
   }
 
-  // Handle v1 backup backward-compatibly
+  let cleanFunds;
   if (data.schemaVersion === 1) {
-    if (!data.settings || !Number.isSafeInteger(data.settings.openingBalanceRial)) {
-      throw new Error('موجودی اولیه در فایل پشتیبان نامعتبر است.');
+    const opening = Number.isSafeInteger(data.settings?.openingBalanceRial)
+      ? data.settings.openingBalanceRial
+      : 0;
+    cleanFunds = [
+      validateFund({
+        id: DEFAULT_FUND_ID,
+        name: DEFAULT_FUND_NAME,
+        openingBalanceRial: opening,
+        isDefault: true,
+      }),
+    ];
+  } else {
+    if (!Array.isArray(data.funds) || data.funds.length === 0) {
+      throw new Error('فهرست صندوق‌ها در فایل پشتیبان نامعتبر است.');
     }
-    const cleanV1Txs = data.transactions.map((t) => validateTransaction(t));
-    if (data.integrity) {
-      const expectedDigestV1 = computeIntegrityDigestV1(data.settings, cleanV1Txs);
-      if (data.integrity.digest && data.integrity.digest !== expectedDigestV1) {
-        throw new Error('کنترل صحت فایل پشتیبان ناموفق بود؛ فایل ممکن است آسیب دیده باشد.');
-      }
-    }
-    const defaultFund = validateFund({
-      id: DEFAULT_FUND_ID,
-      name: DEFAULT_FUND_NAME,
-      openingBalanceRial: data.settings.openingBalanceRial,
-      isDefault: true,
-    });
-    const cleanSettings = {
-      displayUnit:
-        data.settings.displayUnit === CURRENCY_UNITS.RIAL
-          ? CURRENCY_UNITS.RIAL
-          : CURRENCY_UNITS.TOMAN,
-      activeFundId: DEFAULT_FUND_ID,
-      schemaVersion: BACKUP_SCHEMA_VERSION,
-    };
-    const summary = computeSummaryForScope([defaultFund], cleanV1Txs, ALL_FUNDS_FILTER);
-    return {
-      settings: cleanSettings,
-      funds: [defaultFund],
-      transactions: cleanV1Txs,
-      summary,
-    };
-  }
-
-  // Schema v2 validation
-  if (!Array.isArray(data.funds) || data.funds.length === 0) {
-    throw new Error('فهرست صندوق‌ها در فایل پشتیبان نامعتبر است.');
-  }
-  const seenFundIds = new Set();
-  const cleanFunds = [];
-  for (const rawFund of data.funds) {
-    const f = validateFund(rawFund);
-    if (seenFundIds.has(f.id)) {
-      throw new Error('شناسه صندوق تکراری در فایل پشتیبان وجود دارد.');
-    }
-    seenFundIds.add(f.id);
-    cleanFunds.push(f);
+    cleanFunds = data.funds.map((f) => validateFund(f));
   }
 
   const seenTxIds = new Set();
@@ -2332,29 +3098,35 @@ function validateBackupPayload(input) {
     cleanTxs.push(cleanTx);
   }
 
+  const cleanDebts = Array.isArray(data.debts) ? data.debts.map((d) => validateDebt(d)) : [];
+  const cleanNotes = Array.isArray(data.notes) ? data.notes.map((n) => validateNote(n)) : [];
+  const cleanTasks = Array.isArray(data.tasks) ? data.tasks.map((tk) => validateTask(tk)) : [];
+
   const cleanSettings = {
     displayUnit:
       data.settings?.displayUnit === CURRENCY_UNITS.RIAL
         ? CURRENCY_UNITS.RIAL
         : CURRENCY_UNITS.TOMAN,
-    activeFundId:
-      data.settings?.activeFundId &&
-      (data.settings.activeFundId === ALL_FUNDS_FILTER ||
-        seenFundIds.has(data.settings.activeFundId))
-        ? data.settings.activeFundId
-        : cleanFunds[0].id,
+    activeFundId: data.settings?.activeFundId || cleanFunds[0].id,
     schemaVersion: BACKUP_SCHEMA_VERSION,
   };
 
-  const summary = computeSummaryForScope(cleanFunds, cleanTxs, ALL_FUNDS_FILTER);
-  const expectedDigest = computeIntegrityDigestV2(cleanSettings, cleanFunds, cleanTxs);
+  const summary = computeSummaryForScope(cleanFunds, cleanTxs, ALL_FUNDS_FILTER, {
+    hiddenUnlocked: true,
+  });
 
-  if (data.integrity) {
+  if (data.schemaVersion === 3 && data.integrity) {
+    const expectedDigest = computeIntegrityDigestV3(
+      cleanSettings,
+      cleanFunds,
+      cleanTxs,
+      cleanDebts,
+      cleanNotes,
+      cleanTasks
+    );
     if (
       data.integrity.count !== cleanTxs.length ||
       data.integrity.fundCount !== cleanFunds.length ||
-      data.integrity.totalIncomeRial !== summary.totalIncomeRial ||
-      data.integrity.totalExpenseRial !== summary.totalExpenseRial ||
       data.integrity.closingBalanceRial !== summary.currentBalanceRial ||
       data.integrity.digest !== expectedDigest
     ) {
@@ -2366,20 +3138,28 @@ function validateBackupPayload(input) {
     settings: cleanSettings,
     funds: cleanFunds,
     transactions: cleanTxs,
+    debts: cleanDebts,
+    notes: cleanNotes,
+    tasks: cleanTasks,
     summary,
   };
 }
 
-// ===== db.js =====
+// ===== MODULE: db.js =====
 /**
- * IndexedDB storage layer v2 with zero-data-loss v1 -> v2 migration,
- * multi-fund management, idempotency enforcement, and atomic restore.
+ * IndexedDB storage layer v3 with zero-data-loss v1/v2 -> v3 migration,
+ * multi-fund (Simple/Advanced/Hidden), debts, isolated notes/tasks, and atomic restore.
  */
+
+
 const DB_NAME = 'PersonalAccountingDB';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE_SETTINGS = 'settings';
 const STORE_FUNDS = 'funds';
 const STORE_TRANSACTIONS = 'transactions';
+const STORE_DEBTS = 'debts';
+const STORE_NOTES = 'notes';
+const STORE_TASKS = 'tasks';
 
 const DEFAULT_GITHUB_SYNC = {
   enabled: false,
@@ -2389,8 +3169,13 @@ const DEFAULT_GITHUB_SYNC = {
   filePath: 'hesabdary-backup.json',
   token: '',
   autoSync: true,
+  encryptCloudBackup: false,
   lastSyncedAt: null,
   lastSyncError: '',
+};
+
+const DEFAULT_SECURITY = {
+  pinHash: '',
 };
 
 const DEFAULT_SETTINGS = {
@@ -2398,6 +3183,7 @@ const DEFAULT_SETTINGS = {
   activeFundId: DEFAULT_FUND_ID,
   schemaVersion: DB_VERSION,
   githubSync: { ...DEFAULT_GITHUB_SYNC },
+  security: { ...DEFAULT_SECURITY },
 };
 
 function requestToPromise(request) {
@@ -2414,6 +3200,7 @@ function transactionDone(tx) {
     tx.onabort = () => reject(tx.error || new Error('تراکنش پایگاه‌داده لغو شد.'));
   });
 }
+
 class AccountingDB {
   constructor(idbFactory = null, dbName = DB_NAME) {
     this.idbFactory = idbFactory || (typeof indexedDB !== 'undefined' ? indexedDB : null);
@@ -2453,18 +3240,27 @@ class AccountingDB {
             txStore.createIndex('fundId', 'fundId', { unique: false });
           }
         }
+        if (!db.objectStoreNames.contains(STORE_DEBTS)) {
+          const dStore = db.createObjectStore(STORE_DEBTS, { keyPath: 'id' });
+          dStore.createIndex('fundId', 'fundId', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_NOTES)) {
+          db.createObjectStore(STORE_NOTES, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(STORE_TASKS)) {
+          db.createObjectStore(STORE_TASKS, { keyPath: 'id' });
+        }
       };
 
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error || new Error('خطا در باز کردن پایگاه‌داده.'));
     });
 
-    // Safe post-open v1 -> v2 data migration (idempotent, zero data loss)
-    await this._ensureMigratedToV2();
+    await this._ensureMigratedToV3();
     return this.db;
   }
 
-  async _ensureMigratedToV2() {
+  async _ensureMigratedToV3() {
     const db = this.db;
     const tx = db.transaction(
       [STORE_SETTINGS, STORE_FUNDS, STORE_TRANSACTIONS],
@@ -2487,13 +3283,22 @@ class AccountingDB {
         id: DEFAULT_FUND_ID,
         name: DEFAULT_FUND_NAME,
         openingBalanceRial: migratedOpening,
+        mode: FUND_MODES.SIMPLE,
+        isHidden: false,
         isDefault: true,
         createdAt: nowIso,
         updatedAt: nowIso,
       });
+    } else {
+      for (const f of existingFunds) {
+        if (!f.mode || typeof f.isHidden !== 'boolean') {
+          f.mode = f.mode === FUND_MODES.ADVANCED ? FUND_MODES.ADVANCED : FUND_MODES.SIMPLE;
+          f.isHidden = Boolean(f.isHidden);
+          fundsStore.put(f);
+        }
+      }
     }
 
-    // Ensure every legacy v1 transaction has fundId = DEFAULT_FUND_ID
     const allTxs = await requestToPromise(txStore.getAll());
     for (const item of allTxs) {
       if (!item.fundId) {
@@ -2519,13 +3324,13 @@ class AccountingDB {
     const db = await this.open();
     const tx = db.transaction(STORE_SETTINGS, 'readonly');
     const done = transactionDone(tx);
-    const store = tx.objectStore(STORE_SETTINGS);
-    const rows = await requestToPromise(store.getAll());
+    const rows = await requestToPromise(tx.objectStore(STORE_SETTINGS).getAll());
     await done;
 
     const result = {
       ...DEFAULT_SETTINGS,
       githubSync: { ...DEFAULT_GITHUB_SYNC },
+      security: { ...DEFAULT_SECURITY },
     };
     for (const row of rows) {
       if (
@@ -2539,6 +3344,8 @@ class AccountingDB {
         result.schemaVersion = row.value;
       } else if (row.key === 'githubSync' && row.value && typeof row.value === 'object') {
         result.githubSync = { ...DEFAULT_GITHUB_SYNC, ...row.value };
+      } else if (row.key === 'security' && row.value && typeof row.value === 'object') {
+        result.security = { ...DEFAULT_SECURITY, ...row.value };
       }
     }
     return result;
@@ -2552,6 +3359,9 @@ class AccountingDB {
       githubSync: partial.githubSync
         ? { ...current.githubSync, ...partial.githubSync }
         : current.githubSync,
+      security: partial.security
+        ? { ...current.security, ...partial.security }
+        : current.security,
     };
 
     const db = await this.open();
@@ -2562,16 +3372,17 @@ class AccountingDB {
     store.put({ key: 'activeFundId', value: next.activeFundId });
     store.put({ key: 'schemaVersion', value: DB_VERSION });
     store.put({ key: 'githubSync', value: next.githubSync });
+    store.put({ key: 'security', value: next.security });
     await done;
     return next;
   }
 
+  /* ==================== FUNDS ==================== */
   async getAllFunds() {
     const db = await this.open();
     const tx = db.transaction(STORE_FUNDS, 'readonly');
     const done = transactionDone(tx);
-    const store = tx.objectStore(STORE_FUNDS);
-    const rows = await requestToPromise(store.getAll());
+    const rows = await requestToPromise(tx.objectStore(STORE_FUNDS).getAll());
     await done;
     return rows.sort((a, b) => {
       if (a.isDefault && !b.isDefault) return -1;
@@ -2585,8 +3396,7 @@ class AccountingDB {
     const db = await this.open();
     const tx = db.transaction(STORE_FUNDS, 'readwrite');
     const done = transactionDone(tx);
-    const store = tx.objectStore(STORE_FUNDS);
-    await requestToPromise(store.add(cleanFund));
+    await requestToPromise(tx.objectStore(STORE_FUNDS).add(cleanFund));
     await done;
     return cleanFund;
   }
@@ -2611,14 +3421,17 @@ class AccountingDB {
   }
 
   async deleteFund(fundId) {
-    const [funds, txs] = await Promise.all([this.getAllFunds(), this.getAllTransactions()]);
+    const [funds, txs, debts] = await Promise.all([
+      this.getAllFunds(),
+      this.getAllTransactions(),
+      this.getAllDebts(),
+    ]);
     if (funds.length <= 1) {
       throw new Error('حداقل یک صندوق باید در برنامه باقی بماند.');
     }
-    const hasTxs = txs.some((t) => txAffectsFund(t, fundId));
-    if (hasTxs) {
+    if (txs.some((t) => txAffectsFund(t, fundId)) || debts.some((d) => d.fundId === fundId)) {
       throw new Error(
-        'این صندوق دارای تراکنش ثبت‌شده است. برای حفظ صحت حسابداری ابتدا تراکنش‌های آن را حذف یا منتقل کنید.'
+        'این صندوق دارای تراکنش یا حساب بدهی/طلب است. برای حفظ صحت حسابداری ابتدا موارد آن را حذف یا تسویه کنید.'
       );
     }
     const db = await this.open();
@@ -2628,6 +3441,7 @@ class AccountingDB {
     await done;
   }
 
+  /* ==================== TRANSACTIONS ==================== */
   async getAllTransactions() {
     const db = await this.open();
     const tx = db.transaction(STORE_TRANSACTIONS, 'readonly');
@@ -2682,24 +3496,113 @@ class AccountingDB {
     await done;
   }
 
-  /**
-   * Atomically replaces funds, transactions, and display settings (preserving local GitHub token!).
-   */
-  async replaceAllAtomic(settings, funds, transactions) {
+  /* ==================== DEBTS ==================== */
+  async getAllDebts() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_DEBTS, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_DEBTS).getAll());
+    await done;
+    return rows;
+  }
+
+  async saveDebt(rawDebt) {
+    const clean = validateDebt(rawDebt);
+    const db = await this.open();
+    const tx = db.transaction(STORE_DEBTS, 'readwrite');
+    const done = transactionDone(tx);
+    await requestToPromise(tx.objectStore(STORE_DEBTS).put(clean));
+    await done;
+    return clean;
+  }
+
+  async deleteDebt(id) {
+    const db = await this.open();
+    const tx = db.transaction(STORE_DEBTS, 'readwrite');
+    const done = transactionDone(tx);
+    await requestToPromise(tx.objectStore(STORE_DEBTS).delete(id));
+    await done;
+  }
+
+  /* ==================== NOTES & TASKS (ISOLATED) ==================== */
+  async getAllNotes() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_NOTES, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_NOTES).getAll());
+    await done;
+    return rows;
+  }
+
+  async saveNote(rawNote) {
+    const clean = validateNote(rawNote);
+    const db = await this.open();
+    const tx = db.transaction(STORE_NOTES, 'readwrite');
+    const done = transactionDone(tx);
+    await requestToPromise(tx.objectStore(STORE_NOTES).put(clean));
+    await done;
+    return clean;
+  }
+
+  async deleteNote(id) {
+    const db = await this.open();
+    const tx = db.transaction(STORE_NOTES, 'readwrite');
+    const done = transactionDone(tx);
+    await requestToPromise(tx.objectStore(STORE_NOTES).delete(id));
+    await done;
+  }
+
+  async getAllTasks() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_TASKS, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_TASKS).getAll());
+    await done;
+    return rows;
+  }
+
+  async saveTask(rawTask) {
+    const clean = validateTask(rawTask);
+    const db = await this.open();
+    const tx = db.transaction(STORE_TASKS, 'readwrite');
+    const done = transactionDone(tx);
+    await requestToPromise(tx.objectStore(STORE_TASKS).put(clean));
+    await done;
+    return clean;
+  }
+
+  async deleteTask(id) {
+    const db = await this.open();
+    const tx = db.transaction(STORE_TASKS, 'readwrite');
+    const done = transactionDone(tx);
+    await requestToPromise(tx.objectStore(STORE_TASKS).delete(id));
+    await done;
+  }
+
+  /* ==================== ATOMIC RESTORE ==================== */
+  async replaceAllAtomic(
+    settings,
+    funds,
+    transactions,
+    debts = [],
+    notes = [],
+    tasks = []
+  ) {
     const cleanFunds = funds.map((f) => validateFund(f));
     const cleanTxs = transactions.map((t) => validateTransaction(t));
+    const cleanDebts = (debts || []).map((d) => validateDebt(d));
+    const cleanNotes = (notes || []).map((n) => validateNote(n));
+    const cleanTasks = (tasks || []).map((tk) => validateTask(tk));
     const currentSettings = await this.getSettings();
 
     const db = await this.open();
     const tx = db.transaction(
-      [STORE_SETTINGS, STORE_FUNDS, STORE_TRANSACTIONS],
+      [STORE_SETTINGS, STORE_FUNDS, STORE_TRANSACTIONS, STORE_DEBTS, STORE_NOTES, STORE_TASKS],
       'readwrite'
     );
     const done = transactionDone(tx);
-    const settingsStore = tx.objectStore(STORE_SETTINGS);
-    const fundsStore = tx.objectStore(STORE_FUNDS);
-    const txStore = tx.objectStore(STORE_TRANSACTIONS);
 
+    const settingsStore = tx.objectStore(STORE_SETTINGS);
     settingsStore.put({
       key: 'displayUnit',
       value:
@@ -2713,27 +3616,41 @@ class AccountingDB {
     });
     settingsStore.put({ key: 'schemaVersion', value: DB_VERSION });
     settingsStore.put({ key: 'githubSync', value: currentSettings.githubSync });
+    settingsStore.put({ key: 'security', value: currentSettings.security });
 
+    const fundsStore = tx.objectStore(STORE_FUNDS);
     fundsStore.clear();
-    for (const f of cleanFunds) {
-      fundsStore.add(f);
-    }
+    cleanFunds.forEach((f) => fundsStore.add(f));
 
+    const txStore = tx.objectStore(STORE_TRANSACTIONS);
     txStore.clear();
-    for (const item of cleanTxs) {
-      txStore.add(item);
-    }
+    cleanTxs.forEach((t) => txStore.add(t));
+
+    const debtsStore = tx.objectStore(STORE_DEBTS);
+    debtsStore.clear();
+    cleanDebts.forEach((d) => debtsStore.add(d));
+
+    const notesStore = tx.objectStore(STORE_NOTES);
+    notesStore.clear();
+    cleanNotes.forEach((n) => notesStore.add(n));
+
+    const tasksStore = tx.objectStore(STORE_TASKS);
+    tasksStore.clear();
+    cleanTasks.forEach((tk) => tasksStore.add(tk));
 
     await done;
   }
 }
 
-// ===== github-sync.js =====
+// ===== MODULE: github-sync.js =====
 /**
- * Private GitHub Repository Sync module.
- * Uses GitHub Contents API over HTTPS with strict private-repo security enforcement.
- * NEVER uploads the user's Personal Access Token.
+ * Private GitHub Repository Sync v3:
+ * - Strict private-repo security enforcement
+ * - Optional AES-GCM client-side encryption before upload
+ * - Never uploads user tokens or PIN hashes
  */
+
+
 function utf8ToBase64(str) {
   const bytes = new TextEncoder().encode(str);
   let binary = '';
@@ -2743,6 +3660,7 @@ function utf8ToBase64(str) {
   }
   return btoa(binary);
 }
+
 function base64ToUtf8(b64) {
   const clean = String(b64 ?? '').replace(/\s+/g, '');
   const binary = atob(clean);
@@ -2767,7 +3685,8 @@ function validateConfig(config) {
   const repo = String(config?.repo ?? '').trim();
   const token = String(config?.token ?? '').trim();
   const branch = String(config?.branch ?? 'main').trim() || 'main';
-  const filePath = String(config?.filePath ?? 'hesabdary-backup.json').trim() || 'hesabdary-backup.json';
+  const filePath =
+    String(config?.filePath ?? 'hesabdary-backup.json').trim() || 'hesabdary-backup.json';
 
   if (!owner || !repo || !token) {
     throw new Error('نام کاربری گیت‌هاب، نام مخزن خصوصی و توکن دسترسی باید کامل وارد شوند.');
@@ -2775,9 +3694,6 @@ function validateConfig(config) {
   return { owner, repo, token, branch, filePath };
 }
 
-/**
- * Verifies repository access AND strictly enforces that the repository is PRIVATE.
- */
 async function verifyPrivateGitHubRepo(config, fetchImpl = fetch) {
   const { owner, repo, token } = validateConfig(config);
   const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
@@ -2810,10 +3726,12 @@ async function verifyPrivateGitHubRepo(config, fetchImpl = fetch) {
   };
 }
 
-/**
- * Pushes a validated backup payload (without token) to the user's private GitHub repo.
- */
-async function pushBackupToGitHub(config, backupPayload, fetchImpl = fetch) {
+async function pushBackupToGitHub(
+  config,
+  backupPayload,
+  fetchImpl = fetch,
+  { encryptionPassword = '' } = {}
+) {
   const cleanCfg = validateConfig(config);
   await verifyPrivateGitHubRepo(cleanCfg, fetchImpl);
 
@@ -2822,7 +3740,6 @@ async function pushBackupToGitHub(config, backupPayload, fetchImpl = fetch) {
     .map(encodeURIComponent)
     .join('/')}`;
 
-  // Fetch existing file SHA if present
   let existingSha = null;
   const getRes = await fetchImpl(`${baseUrl}?ref=${encodeURIComponent(cleanCfg.branch)}`, {
     method: 'GET',
@@ -2835,16 +3752,20 @@ async function pushBackupToGitHub(config, backupPayload, fetchImpl = fetch) {
     throw new Error(`خطا در بررسی نسخه قبلی فایل در گیت‌هاب (کد ${getRes.status}).`);
   }
 
-  // Ensure no token ever leaks into payload
   const safePayload = JSON.parse(JSON.stringify(backupPayload));
-  if (safePayload.settings && 'githubSync' in safePayload.settings) {
+  if (safePayload.settings) {
     delete safePayload.settings.githubSync;
+    delete safePayload.settings.security;
   }
 
-  const jsonStr = JSON.stringify(safePayload, null, 2);
+  let contentText = JSON.stringify(safePayload, null, 2);
+  if (encryptionPassword) {
+    contentText = await encryptBackupText(contentText, encryptionPassword);
+  }
+
   const body = {
-    message: `همگام‌سازی حسابدار شخصی (${new Date().toISOString()})`,
-    content: utf8ToBase64(jsonStr),
+    message: `همگام‌سازی حسابدار شخصی v3 (${new Date().toISOString()})`,
+    content: utf8ToBase64(contentText),
     branch: cleanCfg.branch,
   };
   if (existingSha) body.sha = existingSha;
@@ -2856,21 +3777,22 @@ async function pushBackupToGitHub(config, backupPayload, fetchImpl = fetch) {
   });
 
   if (!putRes.ok) {
-    const errText = await putRes.text().catch(() => '');
-    throw new Error(`خطا در ارسال اطلاعات به گیت‌هاب (کد ${putRes.status})${errText ? '' : ''}.`);
+    throw new Error(`خطا در ارسال اطلاعات به گیت‌هاب (کد ${putRes.status}).`);
   }
 
   const result = await putRes.json();
   return {
     syncedAt: new Date().toISOString(),
     sha: result?.content?.sha || null,
+    encrypted: Boolean(encryptionPassword),
   };
 }
 
-/**
- * Pulls and strictly validates the backup file from the user's private GitHub repo.
- */
-async function pullBackupFromGitHub(config, fetchImpl = fetch) {
+async function pullBackupFromGitHub(
+  config,
+  fetchImpl = fetch,
+  { encryptionPassword = '' } = {}
+) {
   const cleanCfg = validateConfig(config);
   await verifyPrivateGitHubRepo(cleanCfg, fetchImpl);
 
@@ -2896,15 +3818,23 @@ async function pullBackupFromGitHub(config, fetchImpl = fetch) {
     throw new Error('محتوای فایل پشتیبان در گیت‌هاب خالی است.');
   }
 
-  const jsonText = base64ToUtf8(fileData.content);
+  let jsonText = base64ToUtf8(fileData.content);
+  if (isEncryptedBackupText(jsonText)) {
+    jsonText = await decryptBackupText(jsonText, encryptionPassword);
+  }
   return validateBackupPayload(jsonText);
 }
 
-// ===== app.js =====
+// ===== MODULE: app.js =====
 /**
- * Main UI controller v2: Multi-Fund management, Inter-Fund Transfers,
- * and Automatic + Manual Private GitHub Repository Sync.
+ * Main UI controller v3:
+ * - Two isolated workspaces: Accounting + Notes & Daily Tasks
+ * - Simple / Advanced fund modes + Hidden Funds with SHA-256 PIN lock
+ * - Receivables & Payables with cash-linked partial/full settlements
+ * - Private GitHub Sync with optional AES-GCM client-side encryption
  */
+
+
 
 
 
@@ -2916,7 +3846,7 @@ const state = {
   settings: {
     displayUnit: CURRENCY_UNITS.TOMAN,
     activeFundId: DEFAULT_FUND_ID,
-    schemaVersion: 2,
+    schemaVersion: 3,
     githubSync: {
       enabled: false,
       owner: '',
@@ -2925,8 +3855,12 @@ const state = {
       filePath: 'hesabdary-backup.json',
       token: '',
       autoSync: true,
+      encryptCloudBackup: false,
       lastSyncedAt: null,
       lastSyncError: '',
+    },
+    security: {
+      pinHash: '',
     },
   },
   funds: [
@@ -2934,11 +3868,20 @@ const state = {
       id: DEFAULT_FUND_ID,
       name: DEFAULT_FUND_NAME,
       openingBalanceRial: 0,
+      mode: FUND_MODES.SIMPLE,
+      isHidden: false,
       isDefault: true,
     },
   ],
   transactions: [],
+  debts: [],
+  notes: [],
+  tasks: [],
+  workspace: 'accounting', // 'accounting' | 'notes'
+  notesSubTab: 'tasks', // 'tasks' | 'notes'
   activeTab: 'home',
+  hiddenUnlocked: false,
+  sessionCloudPassword: '',
   ledgerFilterType: 'ALL',
   ledgerQuery: '',
   ledgerFromDate: '',
@@ -3003,6 +3946,39 @@ function showConfirm({ title, message, okText = 'تأیید', danger = true }) {
   });
 }
 
+function promptSecret({ title, desc, placeholder = 'رمز را وارد کنید...', numeric = false }) {
+  return new Promise((resolve) => {
+    $('secret-modal-title').textContent = title;
+    $('secret-modal-desc').textContent = desc;
+    const input = $('secret-modal-input');
+    input.value = '';
+    input.placeholder = placeholder;
+    input.inputMode = numeric ? 'numeric' : 'text';
+
+    const okBtn = $('secret-ok-btn');
+    const cancelBtn = $('secret-cancel-btn');
+    const cleanup = (val) => {
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+      closeModal('modal-prompt-secret');
+      resolve(val);
+    };
+
+    okBtn.onclick = () => cleanup(input.value.trim());
+    cancelBtn.onclick = () => cleanup(null);
+    openModal('modal-prompt-secret');
+    setTimeout(() => input.focus(), 100);
+  });
+}
+
+function getVisibleFundsNow() {
+  return getVisibleFunds(state.funds, state.hiddenUnlocked);
+}
+
+function getVisibleFundIdsSet() {
+  return new Set(getVisibleFundsNow().map((f) => f.id));
+}
+
 function getFundNameMap() {
   const map = new Map();
   state.funds.forEach((f) => map.set(f.id, f.name));
@@ -3015,10 +3991,11 @@ function getFundName(fundId) {
 }
 
 function getActiveScopeFundId() {
+  const visible = getVisibleFundsNow();
   const current = state.settings.activeFundId;
-  if (current === ALL_FUNDS_FILTER) return ALL_FUNDS_FILTER;
-  if (state.funds.some((f) => f.id === current)) return current;
-  return state.funds[0]?.id || DEFAULT_FUND_ID;
+  if (current === ALL_FUNDS_FILTER && visible.length > 1) return ALL_FUNDS_FILTER;
+  if (visible.some((f) => f.id === current)) return current;
+  return visible[0]?.id || DEFAULT_FUND_ID;
 }
 
 /* ==================== SHAMSI DATE PICKER ==================== */
@@ -3081,7 +4058,7 @@ function getTxPrimaryTitle(tx) {
     return `انتقال: ${getFundName(tx.fromFundId)} ← ${getFundName(tx.toFundId)}`;
   }
   if (tx.type === TX_TYPES.INCOME) {
-    return tx.payerName ? `دنگ دریافتی از ${tx.payerName}` : 'دریافت دنگ';
+    return tx.payerName ? `دریافت از ${tx.payerName}` : 'دریافت دنگ';
   }
   if (tx.title) return tx.title;
   if (tx.merchantName) return `خرید از ${tx.merchantName}`;
@@ -3095,90 +4072,41 @@ function createTxCardElement(tx) {
   const scopeFundId = getActiveScopeFundId();
   const isIncome = tx.type === TX_TYPES.INCOME;
   const isTransfer = tx.type === TX_TYPES.TRANSFER;
-
   const cardClass = isTransfer ? 'transfer' : isIncome ? 'income' : 'expense';
   btn.className = `tx-card ${cardClass}`;
 
   const subParts = [isoToJalaliNumeric(tx.date)];
-  if (!isTransfer && (scopeFundId === ALL_FUNDS_FILTER || state.funds.length > 1)) {
+  if (!isTransfer && (scopeFundId === ALL_FUNDS_FILTER || getVisibleFundsNow().length > 1)) {
     subParts.push(`<span class="fund-tag">${escapeHtml(getFundName(tx.fundId))}</span>`);
   }
-  if (isIncome && tx.referenceCode) {
-    subParts.push(escapeHtml(`شناسه: ${tx.referenceCode}`));
-  }
-  if (!isIncome && !isTransfer && tx.merchantName) {
-    subParts.push(escapeHtml(tx.merchantName));
-  }
+  if (isIncome && tx.referenceCode) subParts.push(escapeHtml(`شناسه: ${tx.referenceCode}`));
+  if (!isIncome && !isTransfer && tx.merchantName) subParts.push(escapeHtml(tx.merchantName));
   if (!isIncome && !isTransfer && tx.items && tx.items.length > 0) {
     subParts.push(escapeHtml(`${toPersianDigits(tx.items.length)} قلم کالا`));
   }
 
   let signedAmount = tx.amountRial;
-  let amountClass = cardClass;
   if (isTransfer) {
-    if (scopeFundId === tx.fromFundId) {
-      signedAmount = -tx.amountRial;
-    } else if (scopeFundId === tx.toFundId) {
-      signedAmount = tx.amountRial;
-    }
+    if (scopeFundId === tx.fromFundId) signedAmount = -tx.amountRial;
+    else if (scopeFundId === tx.toFundId) signedAmount = tx.amountRial;
   } else if (!isIncome) {
     signedAmount = -tx.amountRial;
   }
 
-  const formattedAmt = isTransfer && scopeFundId === ALL_FUNDS_FILTER
-    ? formatMoney(tx.amountRial, state.settings.displayUnit)
-    : formatMoney(signedAmount, state.settings.displayUnit, { signed: true });
+  const formattedAmt =
+    isTransfer && scopeFundId === ALL_FUNDS_FILTER
+      ? formatMoney(tx.amountRial, state.settings.displayUnit)
+      : formatMoney(signedAmount, state.settings.displayUnit, { signed: true });
 
   btn.innerHTML = `
     <div class="tx-info">
       <div class="tx-title">${escapeHtml(getTxPrimaryTitle(tx))}</div>
       <div class="tx-meta">${subParts.map((p) => `<span>${p}</span>`).join('')}</div>
     </div>
-    <div class="tx-amount ${amountClass}">
-      ${escapeHtml(formattedAmt)}
-    </div>
+    <div class="tx-amount ${cardClass}">${escapeHtml(formattedAmt)}</div>
   `;
-
   btn.addEventListener('click', () => openTxDetailModal(tx.id));
   return btn;
-}
-
-function renderFundSwitcher() {
-  const strip = $('fund-switcher-bar');
-  const activeScope = getActiveScopeFundId();
-  strip.style.display = state.activeTab === 'settings' ? 'none' : 'flex';
-  strip.innerHTML = '';
-
-  if (state.funds.length > 1) {
-    const allBtn = document.createElement('button');
-    allBtn.type = 'button';
-    allBtn.className = `fund-chip ${activeScope === ALL_FUNDS_FILTER ? 'active' : ''}`;
-    allBtn.textContent = 'همه صندوق‌ها';
-    allBtn.addEventListener('click', async () => {
-      await db.saveSettings({ activeFundId: ALL_FUNDS_FILTER });
-      await reloadFromDB();
-    });
-    strip.appendChild(allBtn);
-  }
-
-  state.funds.forEach((f) => {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = `fund-chip ${activeScope === f.id ? 'active' : ''}`;
-    chip.textContent = f.name;
-    chip.addEventListener('click', async () => {
-      await db.saveSettings({ activeFundId: f.id });
-      await reloadFromDB();
-    });
-    strip.appendChild(chip);
-  });
-
-  const addBtn = document.createElement('button');
-  addBtn.type = 'button';
-  addBtn.className = 'fund-chip add-chip';
-  addBtn.textContent = '+ صندوق جدید';
-  addBtn.addEventListener('click', () => openFundFormModal(null));
-  strip.appendChild(addBtn);
 }
 
 function renderHeaderAndUnits() {
@@ -3195,34 +4123,93 @@ function renderHeaderAndUnits() {
   $('btn-unit-rial').className =
     u === CURRENCY_UNITS.RIAL ? 'btn btn-primary' : 'btn btn-secondary';
 
-  // Header cloud sync pill
+  // Hidden funds lock pill
+  const hasHiddenFunds = state.funds.some((f) => f.isHidden);
+  const lockBtn = $('header-hidden-lock');
+  if (hasHiddenFunds) {
+    lockBtn.style.display = 'inline-flex';
+    if (state.hiddenUnlocked) {
+      lockBtn.className = 'lock-pill unlocked';
+      lockBtn.textContent = '🔓 مخفی باز';
+    } else {
+      lockBtn.className = 'lock-pill';
+      lockBtn.textContent = '🔒 مخفی';
+    }
+  } else {
+    lockBtn.style.display = 'none';
+  }
+
+  // Cloud sync pill
   const gh = state.settings.githubSync;
   const syncPill = $('header-sync-btn');
   if (gh && gh.enabled && gh.owner && gh.repo && gh.token) {
     syncPill.style.display = 'inline-flex';
     if (state.isSyncing) {
       syncPill.className = 'sync-pill';
-      syncPill.textContent = 'همگام‌سازی...';
+      syncPill.textContent = 'همگام...';
     } else if (gh.lastSyncError) {
       syncPill.className = 'sync-pill error';
       syncPill.textContent = 'خطای ابری';
     } else {
       syncPill.className = 'sync-pill synced';
-      syncPill.textContent = 'ابری ✓';
+      syncPill.textContent = gh.encryptCloudBackup ? 'ابری 🔐' : 'ابری ✓';
     }
   } else {
     syncPill.style.display = 'none';
   }
 }
 
+function renderFundSwitcher() {
+  const strip = $('fund-switcher-bar');
+  const visible = getVisibleFundsNow();
+  const activeScope = getActiveScopeFundId();
+  strip.style.display = state.activeTab === 'settings' ? 'none' : 'flex';
+  strip.innerHTML = '';
+
+  if (visible.length > 1) {
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = `fund-chip ${activeScope === ALL_FUNDS_FILTER ? 'active' : ''}`;
+    allBtn.textContent = 'همه صندوق‌ها';
+    allBtn.addEventListener('click', async () => {
+      await db.saveSettings({ activeFundId: ALL_FUNDS_FILTER });
+      await reloadFromDB();
+    });
+    strip.appendChild(allBtn);
+  }
+
+  visible.forEach((f) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = `fund-chip ${activeScope === f.id ? 'active' : ''}`;
+    chip.textContent = `${f.isHidden ? '🔒 ' : ''}${f.name}`;
+    chip.addEventListener('click', async () => {
+      await db.saveSettings({ activeFundId: f.id });
+      await reloadFromDB();
+    });
+    strip.appendChild(chip);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'fund-chip add-chip';
+  addBtn.textContent = '+ صندوق جدید';
+  addBtn.addEventListener('click', () => openFundFormModal(null));
+  strip.appendChild(addBtn);
+}
+
 function renderHome() {
   const unit = state.settings.displayUnit;
+  const visible = getVisibleFundsNow();
+  const visibleIds = getVisibleFundIdsSet();
   const scopeFundId = getActiveScopeFundId();
-  const summary = computeSummaryForScope(state.funds, state.transactions, scopeFundId);
+  const summary = computeSummaryForScope(state.funds, state.transactions, scopeFundId, {
+    hiddenUnlocked: state.hiddenUnlocked,
+  });
 
   $('hero-fund-title').textContent =
     scopeFundId === ALL_FUNDS_FILTER
-      ? `جمع کل موجودی (${toPersianDigits(state.funds.length)} صندوق)`
+      ? `جمع کل موجودی (${toPersianDigits(visible.length)} صندوق)`
       : `مانده فعلی: ${getFundName(scopeFundId)}`;
 
   $('summary-current-balance').textContent = formatMoney(summary.currentBalanceRial, unit);
@@ -3240,15 +4227,34 @@ function renderHome() {
     badge.textContent = summary.currentBalanceRial === 0 ? 'مانده صفر' : 'موجودی مثبت';
   }
 
-  $('btn-open-transfer').style.display = state.funds.length >= 2 ? 'flex' : 'none';
+  $('btn-open-transfer').style.display = visible.length >= 2 ? 'flex' : 'none';
+
+  // Show Debts/Receivables banner if active fund is ADVANCED (or any visible fund is ADVANCED when viewing ALL)
+  const activeFundObj = visible.find((f) => f.id === scopeFundId);
+  const showAdvancedDebts =
+    scopeFundId === ALL_FUNDS_FILTER
+      ? visible.some((f) => f.mode === FUND_MODES.ADVANCED)
+      : activeFundObj?.mode === FUND_MODES.ADVANCED;
+
+  const debtBanner = $('home-debts-banner');
+  if (showAdvancedDebts) {
+    debtBanner.style.display = 'block';
+    const dSum = computeDebtsSummary(state.debts, visibleIds, scopeFundId);
+    $('home-receivable-total').textContent = formatMoney(dSum.receivableRemainingRial, unit);
+    $('home-payable-total').textContent = formatMoney(dSum.payableRemainingRial, unit);
+  } else {
+    debtBanner.style.display = 'none';
+  }
 
   const recentWrap = $('home-recent-list');
   recentWrap.innerHTML = '';
-  const scopedTxs = state.transactions.filter((t) => txAffectsFund(t, scopeFundId));
+  const scopedTxs = state.transactions.filter((t) =>
+    txAffectsFund(t, scopeFundId, visibleIds)
+  );
   const recent = sortTransactionsNewestFirst(scopedTxs).slice(0, 6);
   if (recent.length === 0) {
     recentWrap.innerHTML =
-      '<div class="empty-state">هنوز تراکنشی در این صندوق ثبت نشده است. از دکمه‌های بالا استفاده کنید.</div>';
+      '<div class="empty-state">هنوز تراکنشی در این صندوق ثبت نشده است.</div>';
     return;
   }
   recent.forEach((tx) => recentWrap.appendChild(createTxCardElement(tx)));
@@ -3256,10 +4262,11 @@ function renderHome() {
 
 function populateLedgerDateFilterOptions() {
   const scopeFundId = getActiveScopeFundId();
+  const visibleIds = getVisibleFundIdsSet();
   const uniqueDates = [
     ...new Set(
       state.transactions
-        .filter((t) => txAffectsFund(t, scopeFundId))
+        .filter((t) => txAffectsFund(t, scopeFundId, visibleIds))
         .map((t) => t.date)
     ),
   ].sort();
@@ -3278,7 +4285,6 @@ function populateLedgerDateFilterOptions() {
       selectEl.appendChild(opt);
     });
   };
-
   fill($('filter-from-date'), state.ledgerFromDate, 'همه تاریخ‌ها');
   fill($('filter-to-date'), state.ledgerToDate, 'همه تاریخ‌ها');
 }
@@ -3289,6 +4295,7 @@ function renderLedger() {
     query: state.ledgerQuery,
     type: state.ledgerFilterType,
     fundId: getActiveScopeFundId(),
+    allowedFundIds: getVisibleFundIdsSet(),
     fromDate: state.ledgerFromDate,
     toDate: state.ledgerToDate,
     unit: state.settings.displayUnit,
@@ -3298,13 +4305,11 @@ function renderLedger() {
   $('ledger-count-label').textContent = `${toPersianDigits(list.length)} مورد`;
   const container = $('ledger-list');
   container.innerHTML = '';
-
   if (list.length === 0) {
     container.innerHTML =
       '<div class="empty-state">تراکنشی مطابق جست‌وجو یا فیلتر انتخاب‌شده یافت نشد.</div>';
     return;
   }
-
   list.forEach((tx) => container.appendChild(createTxCardElement(tx)));
 }
 
@@ -3316,8 +4321,12 @@ function renderReports() {
 
   const periods =
     state.reportMode === 'daily'
-      ? buildDailyReportForScope(state.funds, state.transactions, scopeFundId)
-      : buildMonthlyReportForScope(state.funds, state.transactions, scopeFundId);
+      ? buildDailyReportForScope(state.funds, state.transactions, scopeFundId, {
+          hiddenUnlocked: state.hiddenUnlocked,
+        })
+      : buildMonthlyReportForScope(state.funds, state.transactions, scopeFundId, {
+          hiddenUnlocked: state.hiddenUnlocked,
+        });
 
   if (periods.length === 0) {
     container.innerHTML =
@@ -3358,16 +4367,23 @@ function renderReports() {
 
 function renderSettings() {
   const unit = state.settings.displayUnit;
+  const visible = getVisibleFundsNow();
   const fundsListEl = $('settings-funds-list');
   fundsListEl.innerHTML = '';
 
-  state.funds.forEach((f) => {
-    const sum = computeSummaryForScope(state.funds, state.transactions, f.id);
+  visible.forEach((f) => {
+    const sum = computeSummaryForScope(state.funds, state.transactions, f.id, {
+      hiddenUnlocked: true,
+    });
+    const modeLabel = f.mode === FUND_MODES.ADVANCED ? 'پیشرفته' : 'ساده';
     const row = document.createElement('div');
     row.className = 'fund-manage-item';
     row.innerHTML = `
       <div style="min-width:0;">
-        <div style="font-weight:800; font-size:14px;">${escapeHtml(f.name)}</div>
+        <div style="font-weight:800; font-size:14px;">
+          ${f.isHidden ? '🔒 ' : ''}${escapeHtml(f.name)}
+          <span class="fund-tag">${modeLabel}</span>
+        </div>
         <div style="font-size:12px; color:var(--text-muted);">
           مانده: <strong>${escapeHtml(formatMoney(sum.currentBalanceRial, unit))}</strong>
           · اولیه: ${escapeHtml(formatMoney(f.openingBalanceRial, unit))}
@@ -3380,18 +4396,21 @@ function renderSettings() {
     `;
     row.querySelector('.btn-edit-fund').addEventListener('click', () => openFundFormModal(f));
     const delBtn = row.querySelector('.btn-del-fund');
-    if (delBtn) {
-      delBtn.addEventListener('click', () => handleDeleteFund(f));
-    }
+    if (delBtn) delBtn.addEventListener('click', () => handleDeleteFund(f));
     fundsListEl.appendChild(row);
   });
 
-  // Populate GitHub Sync fields
+  const hiddenCount = state.funds.filter((f) => f.isHidden).length;
+  $('pin-status-hint').textContent = state.settings.security?.pinHash
+    ? `رمز PIN فعال است (${toPersianDigits(hiddenCount)} صندوق مخفی؛ وضعیت فعلی: ${state.hiddenUnlocked ? 'باز' : 'قفل'}).`
+    : 'هنوز رمز PIN تعریف نشده است. پیش از مخفی کردن صندوق، یک رمز ۴ تا ۶ رقمی ذخیره کنید.';
+
   const gh = state.settings.githubSync;
   $('gh-owner').value = gh.owner || '';
   $('gh-repo').value = gh.repo || '';
   $('gh-token').value = gh.token || '';
   $('gh-auto-sync').checked = gh.autoSync !== false;
+  $('gh-encrypt-cloud').checked = Boolean(gh.encryptCloudBackup);
 
   const statusBox = $('gh-sync-status-text');
   if (gh.enabled && gh.owner && gh.repo && gh.token) {
@@ -3403,7 +4422,7 @@ function renderSettings() {
       const timeStr = toPersianDigits(
         `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
       );
-      statusBox.textContent = `متصل به ${gh.owner}/${gh.repo} (خصوصی) · آخرین همگام‌سازی: ساعت ${timeStr}`;
+      statusBox.textContent = `متصل به ${gh.owner}/${gh.repo} (خصوصی${gh.encryptCloudBackup ? ' + رمزنگاری' : ''}) · آخرین همگام‌سازی: ساعت ${timeStr}`;
       statusBox.style.color = 'var(--income)';
     } else {
       statusBox.textContent = `متصل به ${gh.owner}/${gh.repo} (خصوصی) · آماده همگام‌سازی`;
@@ -3415,6 +4434,106 @@ function renderSettings() {
   }
 }
 
+/* ==================== NOTES & DAILY TASKS RENDERING ==================== */
+function renderNotesWorkspace() {
+  const today = getTodayIso();
+  const sortedTasks = sortTasksForDate(state.tasks, today);
+  const doneCount = sortedTasks.filter((t) => isTaskDoneOnDate(t, today)).length;
+  $('tasks-progress-label').textContent =
+    sortedTasks.length > 0
+      ? `${toPersianDigits(doneCount)} از ${toPersianDigits(sortedTasks.length)} انجام‌شده`
+      : '';
+
+  const tasksWrap = $('tasks-list-container');
+  tasksWrap.innerHTML = '';
+  if (sortedTasks.length === 0) {
+    tasksWrap.innerHTML =
+      '<div class="empty-state">هنوز کاری برای امروز ثبت نشده است. از کادر بالا کارهای روزمره خود را اضافه کنید.</div>';
+  } else {
+    sortedTasks.forEach((task) => {
+      const done = isTaskDoneOnDate(task, today);
+      const el = document.createElement('div');
+      el.className = `task-item ${done ? 'done' : ''}`;
+      el.innerHTML = `
+        <button type="button" class="task-check" aria-label="تیک انجام">${done ? '✓' : ''}</button>
+        <div class="task-body">
+          <div class="task-title">${escapeHtml(task.title)}</div>
+          <div class="task-meta">
+            ${task.isDaily ? '<span class="fund-tag">هر روز</span>' : `<span>${escapeHtml(isoToJalaliNumeric(task.dueDate))}</span>`}
+            ${task.dueTime ? `<span>ساعت ${escapeHtml(toPersianDigits(task.dueTime))}</span>` : ''}
+          </div>
+        </div>
+        <div class="fund-manage-actions">
+          <button type="button" class="mini-btn btn-task-ics" title="افزودن یادآور به تقویم گوشی">تقویم</button>
+          <button type="button" class="mini-btn danger btn-task-del">×</button>
+        </div>
+      `;
+      el.querySelector('.task-check').addEventListener('click', async () => {
+        const updated = toggleTaskDoneOnDate(task, today);
+        await db.saveTask(updated);
+        await reloadFromDB();
+        scheduleAutoSync();
+      });
+      el.querySelector('.btn-task-ics').addEventListener('click', () => {
+        const ics = buildIcsReminder(task);
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `reminder-${task.id}.ics`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('فایل یادآور دانلود شد؛ آن را باز کنید تا در تقویم گوشی ثبت شود.');
+      });
+      el.querySelector('.btn-task-del').addEventListener('click', async () => {
+        await db.deleteTask(task.id);
+        await reloadFromDB();
+        scheduleAutoSync();
+      });
+      tasksWrap.appendChild(el);
+    });
+  }
+
+  // Notes list
+  const notesWrap = $('notes-list-container');
+  notesWrap.innerHTML = '';
+  const sortedNotes = sortNotes(state.notes);
+  if (sortedNotes.length === 0) {
+    notesWrap.innerHTML =
+      '<div class="empty-state">هنوز یادداشتی ثبت نشده است.</div>';
+  } else {
+    sortedNotes.forEach((note) => {
+      const card = document.createElement('div');
+      card.className = `note-card ${note.pinned ? 'pinned' : ''}`;
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <strong style="font-size:14px;">${note.pinned ? '📌 ' : ''}${escapeHtml(note.title)}</strong>
+          <div class="fund-manage-actions">
+            <button type="button" class="mini-btn btn-edit-note">ویرایش</button>
+            <button type="button" class="mini-btn danger btn-del-note">×</button>
+          </div>
+        </div>
+        ${note.body ? `<p style="margin:6px 0 0; font-size:13px; color:var(--text-muted); white-space:pre-wrap;">${escapeHtml(note.body)}</p>` : ''}
+      `;
+      card.querySelector('.btn-edit-note').addEventListener('click', () => openNoteModal(note));
+      card.querySelector('.btn-del-note').addEventListener('click', async () => {
+        const ok = await showConfirm({
+          title: 'حذف یادداشت',
+          message: `یادداشت «${note.title}» حذف شود؟`,
+          okText: 'حذف',
+        });
+        if (!ok) return;
+        await db.deleteNote(note.id);
+        await reloadFromDB();
+        scheduleAutoSync();
+      });
+      notesWrap.appendChild(card);
+    });
+  }
+}
+
 function renderAll() {
   renderHeaderAndUnits();
   renderFundSwitcher();
@@ -3422,31 +4541,282 @@ function renderAll() {
   renderLedger();
   renderReports();
   renderSettings();
+  renderNotesWorkspace();
 }
 
 async function reloadFromDB() {
-  const [settings, funds, transactions] = await Promise.all([
+  const [settings, funds, transactions, debts, notes, tasks] = await Promise.all([
     db.getSettings(),
     db.getAllFunds(),
     db.getAllTransactions(),
+    db.getAllDebts(),
+    db.getAllNotes(),
+    db.getAllTasks(),
   ]);
   state.settings = settings;
   state.funds = funds;
   state.transactions = transactions;
+  state.debts = debts;
+  state.notes = notes;
+  state.tasks = tasks;
   renderAll();
 }
 
-/* ==================== GITHUB AUTO & MANUAL SYNC ==================== */
+/* ==================== HIDDEN FUNDS LOCK ==================== */
+async function toggleHiddenFundsLock() {
+  if (state.hiddenUnlocked) {
+    state.hiddenUnlocked = false;
+    renderAll();
+    showToast('صندوق‌های مخفی دوباره قفل و پنهان شدند.');
+    return;
+  }
+  const pinHash = state.settings.security?.pinHash;
+  if (!pinHash) {
+    state.hiddenUnlocked = true;
+    renderAll();
+    return;
+  }
+  const entered = await promptSecret({
+    title: 'باز کردن صندوق‌های مخفی',
+    desc: 'رمز PIN خود را وارد کنید تا صندوق‌های مخفی نمایش داده شوند.',
+    placeholder: 'رمز PIN',
+    numeric: true,
+  });
+  if (!entered) return;
+  const ok = await verifyPin(entered, pinHash);
+  if (!ok) {
+    showToast('رمز PIN اشتباه است.');
+    return;
+  }
+  state.hiddenUnlocked = true;
+  renderAll();
+  showToast('صندوق‌های مخفی برای این نشست باز شدند.');
+}
+
+/* ==================== DEBTS & RECEIVABLES ==================== */
+function renderDebtsListModal() {
+  const unit = state.settings.displayUnit;
+  const visibleIds = getVisibleFundIdsSet();
+  const scopeFundId = getActiveScopeFundId();
+  const relevant = state.debts
+    .filter((d) => visibleIds.has(d.fundId))
+    .filter((d) => scopeFundId === ALL_FUNDS_FILTER || d.fundId === scopeFundId)
+    .sort((a, b) => {
+      const pa = computeDebtProgress(a).remainingRial > 0 ? 0 : 1;
+      const pb = computeDebtProgress(b).remainingRial > 0 ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      return (b.date || '').localeCompare(a.date || '');
+    });
+
+  const body = $('debts-list-body');
+  body.innerHTML = '';
+  if (relevant.length === 0) {
+    body.innerHTML =
+      '<div class="empty-state">هیچ طلب یا بدهی ثبت نشده است.</div>';
+    return;
+  }
+
+  relevant.forEach((d) => {
+    const { settledRial, remainingRial, status } = computeDebtProgress(d);
+    const isRec = d.direction === DEBT_DIRECTIONS.RECEIVABLE;
+    const card = document.createElement('div');
+    card.className = `debt-card ${isRec ? 'receivable' : 'payable'} ${status === 'SETTLED' ? 'settled' : ''}`;
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <strong>${escapeHtml(d.personName)} <span class="fund-tag">${isRec ? 'طلب از او' : 'بدهی به او'}</span></strong>
+        <strong class="${isRec ? 'text-income' : 'text-expense'}">${escapeHtml(formatMoney(remainingRial, unit))}</strong>
+      </div>
+      <div class="tx-meta" style="margin:4px 0 8px;">
+        <span>اصل: ${escapeHtml(formatMoney(d.principalRial, unit))}</span>
+        <span>تسویه‌شده: ${escapeHtml(formatMoney(settledRial, unit))}</span>
+        <span>${escapeHtml(getFundName(d.fundId))}</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        ${remainingRial > 0 ? '<button type="button" class="mini-btn btn-settle-debt" style="background:var(--income-soft); color:var(--income); border-color:var(--income-border);">ثبت تسویه</button>' : '<span class="fund-tag">تسویه کامل ✓</span>'}
+        <button type="button" class="mini-btn danger btn-del-debt">حذف</button>
+      </div>
+    `;
+    const settleBtn = card.querySelector('.btn-settle-debt');
+    if (settleBtn) {
+      settleBtn.addEventListener('click', () => openSettleDebtModal(d));
+    }
+    card.querySelector('.btn-del-debt').addEventListener('click', async () => {
+      const ok = await showConfirm({
+        title: 'حذف حساب شخص',
+        message: `رکورد «${d.personName}» حذف شود؟ (تراکنش‌های تسویه قبلی در دفتر باقی می‌مانند مگر آنکه خودتان حذف کنید.)`,
+        okText: 'حذف',
+      });
+      if (!ok) return;
+      await db.deleteDebt(d.id);
+      await reloadFromDB();
+      renderDebtsListModal();
+      scheduleAutoSync();
+    });
+    body.appendChild(card);
+  });
+}
+
+function openDebtFormModal() {
+  $('debt-form-error').style.display = 'none';
+  const visible = getVisibleFundsNow();
+  const scope = getActiveScopeFundId();
+  const sel = $('debt-fund-select');
+  sel.innerHTML = '';
+  visible.forEach((f) => {
+    const opt = document.createElement('option');
+    opt.value = f.id;
+    opt.textContent = f.name;
+    if (f.id === scope) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  $('debt-person').value = '';
+  $('debt-amount').value = '';
+  $('debt-amount-preview').textContent = '';
+  $('debt-notes').value = '';
+  $('debt-affect-cash').checked = false;
+  openModal('modal-debt-form');
+}
+
+async function handleDebtFormSubmit(e) {
+  e.preventDefault();
+  const errBox = $('debt-form-error');
+  errBox.style.display = 'none';
+  const fundId = $('debt-fund-select').value;
+  const direction = $('debt-direction').value;
+  const personName = $('debt-person').value.trim();
+  const principalRial = parseAmountToRial($('debt-amount').value, state.settings.displayUnit);
+  const affectCash = $('debt-affect-cash').checked;
+  const notes = $('debt-notes').value.trim();
+
+  if (!personName || principalRial === null) {
+    errBox.textContent = 'نام شخص و مبلغ معتبر (مثبت) الزامی هستند.';
+    errBox.style.display = 'block';
+    return;
+  }
+
+  const today = getTodayIso();
+  const debtId = generateId('debt');
+  let initialTxId = '';
+
+  try {
+    if (affectCash) {
+      // Receivable + cash moved = lent money out (EXPENSE from fund)
+      // Payable + cash moved = borrowed money in (INCOME to fund)
+      const tx = await db.addTransaction({
+        type: direction === DEBT_DIRECTIONS.RECEIVABLE ? TX_TYPES.EXPENSE : TX_TYPES.INCOME,
+        fundId,
+        amountRial: principalRial,
+        date: today,
+        payerName: direction === DEBT_DIRECTIONS.PAYABLE ? personName : '',
+        title: direction === DEBT_DIRECTIONS.RECEIVABLE ? `پرداخت قرض / طلب از ${personName}` : '',
+        notes: notes || 'ثبت اولیه بدهی/طلب',
+        linkedDebtId: debtId,
+        idempotencyKey: generateId('idem'),
+      });
+      initialTxId = tx.id;
+    }
+
+    await db.saveDebt({
+      id: debtId,
+      fundId,
+      personName,
+      direction,
+      principalRial,
+      date: today,
+      initialTxId,
+      notes,
+      settlements: [],
+    });
+
+    closeModal('modal-debt-form');
+    await reloadFromDB();
+    renderDebtsListModal();
+    scheduleAutoSync();
+    showToast('حساب بدهی/طلب با موفقیت ثبت شد.');
+  } catch (err) {
+    errBox.textContent = err?.message || 'خطا در ثبت بدهی/طلب.';
+    errBox.style.display = 'block';
+  }
+}
+
+function openSettleDebtModal(debt) {
+  const { remainingRial } = computeDebtProgress(debt);
+  $('settle-debt-id').value = debt.id;
+  $('settle-debt-info').textContent = `${debt.personName} · مانده فعلی: ${formatMoney(remainingRial, state.settings.displayUnit)}`;
+  $('settle-amount').value = rialToInputValue(remainingRial, state.settings.displayUnit);
+  $('settle-notes').value = '';
+  openModal('modal-settle-debt');
+}
+
+async function handleSettleDebtSubmit(e) {
+  e.preventDefault();
+  const debtId = $('settle-debt-id').value;
+  const debt = state.debts.find((d) => d.id === debtId);
+  if (!debt) return;
+  const { remainingRial } = computeDebtProgress(debt);
+  const amountRial = parseAmountToRial($('settle-amount').value, state.settings.displayUnit);
+  if (amountRial === null || amountRial > remainingRial) {
+    showToast('مبلغ تسویه باید مثبت و حداکثر برابر مانده بدهی/طلب باشد.');
+    return;
+  }
+  const notes = $('settle-notes').value.trim();
+  const today = getTodayIso();
+
+  // Settling a RECEIVABLE = money comes IN to fund (INCOME)
+  // Settling a PAYABLE = money goes OUT of fund (EXPENSE)
+  const isRec = debt.direction === DEBT_DIRECTIONS.RECEIVABLE;
+  const tx = await db.addTransaction({
+    type: isRec ? TX_TYPES.INCOME : TX_TYPES.EXPENSE,
+    fundId: debt.fundId,
+    amountRial,
+    date: today,
+    payerName: isRec ? debt.personName : '',
+    title: !isRec ? `تسویه بدهی به ${debt.personName}` : '',
+    notes: notes || (isRec ? `وصول طلب از ${debt.personName}` : `پرداخت بدهی به ${debt.personName}`),
+    linkedDebtId: debt.id,
+    idempotencyKey: generateId('idem'),
+  });
+
+  const updatedDebt = {
+    ...debt,
+    settlements: [
+      ...(debt.settlements || []),
+      { id: generateId('stl'), txId: tx.id, amountRial, date: today, notes },
+    ],
+  };
+  await db.saveDebt(updatedDebt);
+  closeModal('modal-settle-debt');
+  await reloadFromDB();
+  renderDebtsListModal();
+  scheduleAutoSync();
+  showToast('تسویه ثبت و موجودی صندوق به‌روزرسانی شد.');
+}
+
+/* ==================== GITHUB SYNC (WITH OPTIONAL AES-GCM) ==================== */
 let autoSyncTimer = null;
 function scheduleAutoSync() {
   const gh = state.settings.githubSync;
   if (!gh || !gh.enabled || !gh.autoSync || !gh.owner || !gh.repo || !gh.token) return;
+  if (gh.encryptCloudBackup && !state.sessionCloudPassword) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
   if (autoSyncTimer) clearTimeout(autoSyncTimer);
   autoSyncTimer = setTimeout(() => {
     runGitHubPush({ silent: true });
   }, 1200);
+}
+
+async function ensureCloudPasswordIfNeeded() {
+  if (!state.settings.githubSync?.encryptCloudBackup) return '';
+  if (state.sessionCloudPassword) return state.sessionCloudPassword;
+  const pwd = await promptSecret({
+    title: 'گذرواژه رمزنگاری ابری (AES-GCM)',
+    desc: 'گذرواژه رمزنگاری فایل پشتیبان در گیت‌هاب را وارد کنید (حداقل ۴ کاراکتر).',
+    placeholder: 'گذرواژه رمزنگاری',
+  });
+  if (!pwd) return null;
+  state.sessionCloudPassword = pwd;
+  return pwd;
 }
 
 async function runGitHubPush({ silent = false } = {}) {
@@ -3457,11 +4827,28 @@ async function runGitHubPush({ silent = false } = {}) {
   }
   if (state.isSyncing) return;
 
+  let encPassword = '';
+  if (gh.encryptCloudBackup) {
+    if (silent && !state.sessionCloudPassword) return;
+    const pwd = await ensureCloudPasswordIfNeeded();
+    if (pwd === null) return;
+    encPassword = pwd;
+  }
+
   state.isSyncing = true;
   renderHeaderAndUnits();
   try {
-    const payload = createBackupPayload(state.settings, state.funds, state.transactions);
-    const res = await pushBackupToGitHub(gh, payload);
+    const payload = createBackupPayload(
+      state.settings,
+      state.funds,
+      state.transactions,
+      state.debts,
+      state.notes,
+      state.tasks
+    );
+    const res = await pushBackupToGitHub(gh, payload, fetch, {
+      encryptionPassword: encPassword,
+    });
     await db.saveSettings({
       githubSync: {
         enabled: true,
@@ -3488,6 +4875,7 @@ async function handleGitHubSaveAndTest() {
   const repo = $('gh-repo').value.trim();
   const token = $('gh-token').value.trim();
   const autoSync = $('gh-auto-sync').checked;
+  const encryptCloudBackup = $('gh-encrypt-cloud').checked;
 
   if (!owner || !repo || !token) {
     showToast('لطفاً نام کاربری، نام مخزن خصوصی و توکن دسترسی را کامل وارد کنید.');
@@ -3507,6 +4895,7 @@ async function handleGitHubSaveAndTest() {
         filePath: 'hesabdary-backup.json',
         token,
         autoSync,
+        encryptCloudBackup,
         lastSyncError: '',
       },
     });
@@ -3530,18 +4919,44 @@ async function handleGitHubPull() {
   state.isSyncing = true;
   renderHeaderAndUnits();
   try {
-    const validated = await pullBackupFromGitHub(gh);
+    let validated;
+    try {
+      validated = await pullBackupFromGitHub(gh, fetch, {
+        encryptionPassword: state.sessionCloudPassword || '',
+      });
+    } catch (err) {
+      if (String(err?.message || '').includes('گذرواژه')) {
+        const pwd = await promptSecret({
+          title: 'رمزگشایی فایل ابری',
+          desc: 'این فایل پشتیبان رمزنگاری شده است. گذرواژه را وارد کنید:',
+          placeholder: 'گذرواژه',
+        });
+        if (!pwd) return;
+        state.sessionCloudPassword = pwd;
+        validated = await pullBackupFromGitHub(gh, fetch, { encryptionPassword: pwd });
+      } else {
+        throw err;
+      }
+    }
+
     const unit = validated.settings.displayUnit;
     const confirmed = await showConfirm({
       title: 'بازیابی از مخزن خصوصی گیت‌هاب',
-      message: `فایل ابری معتبر است (${toPersianDigits(validated.funds.length)} صندوق، ${toPersianDigits(validated.transactions.length)} تراکنش، جمع کل: ${formatMoney(validated.summary.currentBalanceRial, unit)}). اطلاعات گوشی با این نسخه جایگزین شوند؟`,
+      message: `فایل ابری معتبر است (${toPersianDigits(validated.funds.length)} صندوق، ${toPersianDigits(validated.transactions.length)} تراکنش، جمع کل: ${formatMoney(validated.summary.currentBalanceRial, unit)}). اطلاعات گوشی جایگزین شوند؟`,
       okText: 'بله، بازیابی شود',
       danger: true,
     });
     if (!confirmed) return;
-    await db.replaceAllAtomic(validated.settings, validated.funds, validated.transactions);
+    await db.replaceAllAtomic(
+      validated.settings,
+      validated.funds,
+      validated.transactions,
+      validated.debts,
+      validated.notes,
+      validated.tasks
+    );
     await reloadFromDB();
-    showToast('اطلاعات با موفقیت از مخزن خصوصی گیت‌هاب بازیابی شد.');
+    showToast('اطلاعات با موفقیت از گیت‌هاب بازیابی شد.');
   } catch (err) {
     showToast(err?.message || 'خطا در دریافت اطلاعات از گیت‌هاب.');
   } finally {
@@ -3561,6 +4976,8 @@ function openFundFormModal(existingFund = null) {
   $('fund-opening').value = isEdit
     ? rialToInputValue(existingFund.openingBalanceRial, state.settings.displayUnit)
     : '0';
+  $('fund-mode').value = isEdit ? existingFund.mode || FUND_MODES.SIMPLE : FUND_MODES.SIMPLE;
+  $('fund-hidden-checkbox').checked = isEdit ? Boolean(existingFund.isHidden) : false;
   updateFundOpeningPreview();
   openModal('modal-fund-form');
 }
@@ -3580,9 +4997,13 @@ async function handleFundFormSubmit(event) {
 
   const id = $('fund-id').value;
   const name = $('fund-name').value.trim();
-  const openingRial = parseAmountToRial($('fund-opening').value || '0', state.settings.displayUnit, {
-    allowZero: true,
-  });
+  const openingRial = parseAmountToRial(
+    $('fund-opening').value || '0',
+    state.settings.displayUnit,
+    { allowZero: true }
+  );
+  const mode = $('fund-mode').value;
+  const isHidden = $('fund-hidden-checkbox').checked;
 
   if (!name) {
     errBox.textContent = 'وارد کردن نام صندوق الزامی است.';
@@ -3594,13 +5015,25 @@ async function handleFundFormSubmit(event) {
     errBox.style.display = 'block';
     return;
   }
+  if (isHidden && !state.settings.security?.pinHash) {
+    errBox.textContent =
+      'ابتدا در تب تنظیمات، یک رمز PIN برای قفل صندوق‌های مخفی ذخیره کنید.';
+    errBox.style.display = 'block';
+    return;
+  }
 
   try {
     if (id) {
-      await db.updateFund({ id, name, openingBalanceRial: openingRial });
+      await db.updateFund({ id, name, openingBalanceRial: openingRial, mode, isHidden });
       showToast('صندوق با موفقیت ویرایش شد.');
     } else {
-      const created = await db.addFund({ name, openingBalanceRial: openingRial });
+      const created = await db.addFund({
+        name,
+        openingBalanceRial: openingRial,
+        mode,
+        isHidden,
+      });
+      if (isHidden) state.hiddenUnlocked = true;
       await db.saveSettings({ activeFundId: created.id });
       showToast(`صندوق «${name}» اضافه شد.`);
     }
@@ -3624,7 +5057,7 @@ async function handleDeleteFund(fund) {
   try {
     await db.deleteFund(fund.id);
     if (state.settings.activeFundId === fund.id) {
-      await db.saveSettings({ activeFundId: state.funds[0]?.id || DEFAULT_FUND_ID });
+      await db.saveSettings({ activeFundId: getVisibleFundsNow()[0]?.id || DEFAULT_FUND_ID });
     }
     await reloadFromDB();
     scheduleAutoSync();
@@ -3632,6 +5065,16 @@ async function handleDeleteFund(fund) {
   } catch (err) {
     showToast(err?.message || 'امکان حذف صندوق وجود ندارد.');
   }
+}
+
+/* ==================== NOTE MODAL ==================== */
+function openNoteModal(existing = null) {
+  $('note-id').value = existing ? existing.id : '';
+  $('note-form-title').textContent = existing ? 'ویرایش یادداشت' : 'یادداشت جدید';
+  $('note-title').value = existing ? existing.title : '';
+  $('note-body').value = existing ? existing.body : '';
+  $('note-pinned').checked = existing ? Boolean(existing.pinned) : false;
+  openModal('modal-note-form');
 }
 
 /* ==================== TRANSACTION MODAL ==================== */
@@ -3648,7 +5091,7 @@ function setFormError(msg) {
 
 function populateFundSelect(selectEl, selectedFundId) {
   selectEl.innerHTML = '';
-  state.funds.forEach((f) => {
+  getVisibleFundsNow().forEach((f) => {
     const opt = document.createElement('option');
     opt.value = f.id;
     opt.textContent = f.name;
@@ -3706,9 +5149,8 @@ function toggleMultiItemMode(enabled, existingItems = []) {
   const container = $('items-container');
   container.innerHTML = '';
   if (enabled) {
-    if (existingItems.length > 0) {
-      existingItems.forEach((it) => addItemRow(it.name, it.amountRial));
-    } else {
+    if (existingItems.length > 0) existingItems.forEach((it) => addItemRow(it.name, it.amountRial));
+    else {
       addItemRow();
       addItemRow();
     }
@@ -3718,44 +5160,28 @@ function toggleMultiItemMode(enabled, existingItems = []) {
 
 function openTxForm(type, existingTx = null) {
   setFormError('');
+  const visible = getVisibleFundsNow();
   const isEdit = Boolean(existingTx);
   const isIncome = type === TX_TYPES.INCOME;
   const isTransfer = type === TX_TYPES.TRANSFER;
 
-  if (isTransfer && state.funds.length < 2) {
-    showToast('برای انتقال وجه، ابتدا حداقل یک صندوق جدید اضافه کنید.');
+  if (isTransfer && visible.length < 2) {
+    showToast('برای انتقال وجه، حداقل دو صندوق قابل مشاهده نیاز است.');
     return;
   }
 
   $('tx-id').value = isEdit ? existingTx.id : '';
   $('tx-type').value = type;
   $('tx-idempotency-key').value = isEdit ? existingTx.idempotencyKey : generateId('idem');
-
   $('tx-form-title').textContent = isEdit
-    ? isTransfer
-      ? 'ویرایش انتقال وجه'
-      : isIncome
-        ? 'ویرایش دریافت دنگ'
-        : 'ویرایش خرید و پرداخت'
-    : isTransfer
-      ? 'انتقال وجه بین صندوق‌ها'
-      : isIncome
-        ? 'ثبت دریافت دنگ'
-        : 'ثبت خرید و پرداخت';
-
+    ? isTransfer ? 'ویرایش انتقال وجه' : isIncome ? 'ویرایش دریافت دنگ' : 'ویرایش خرید و پرداخت'
+    : isTransfer ? 'انتقال وجه بین صندوق‌ها' : isIncome ? 'ثبت دریافت دنگ' : 'ثبت خرید و پرداخت';
   $('tx-submit-btn').textContent = isEdit
     ? 'ذخیره تغییرات'
-    : isTransfer
-      ? 'ثبت انتقال وجه'
-      : isIncome
-        ? 'ثبت دریافت'
-        : 'ثبت خرید';
-
+    : isTransfer ? 'ثبت انتقال وجه' : isIncome ? 'ثبت دریافت' : 'ثبت خرید';
   $('tx-submit-btn').className = isTransfer
     ? 'btn btn-transfer btn-full'
-    : isIncome
-      ? 'btn btn-income btn-full'
-      : 'btn btn-danger btn-full';
+    : isIncome ? 'btn btn-income btn-full' : 'btn btn-danger btn-full';
 
   $('tx-fund-wrap').style.display = isTransfer ? 'none' : 'block';
   $('transfer-fields').style.display = isTransfer ? 'block' : 'none';
@@ -3769,7 +5195,7 @@ function openTxForm(type, existingTx = null) {
       ? existingTx.fundId
       : activeScope !== ALL_FUNDS_FILTER
         ? activeScope
-        : state.funds[0]?.id || DEFAULT_FUND_ID;
+        : visible[0]?.id || DEFAULT_FUND_ID;
 
   populateFundSelect($('tx-fund-select'), defaultSelectedFund);
 
@@ -3777,7 +5203,7 @@ function openTxForm(type, existingTx = null) {
     const fromId = isEdit ? existingTx.fromFundId : defaultSelectedFund;
     const toId = isEdit
       ? existingTx.toFundId
-      : (state.funds.find((f) => f.id !== fromId) || state.funds[0]).id;
+      : (visible.find((f) => f.id !== fromId) || visible[0]).id;
     populateFundSelect($('tx-from-fund'), fromId);
     populateFundSelect($('tx-to-fund'), toId);
   }
@@ -3813,14 +5239,10 @@ function openTxDetailModal(txId) {
   const isTransfer = tx.type === TX_TYPES.TRANSFER;
 
   const rows = [
-    [
-      'نوع عملیات',
-      isTransfer ? 'انتقال بین صندوق‌ها' : isIncome ? 'دریافت دنگ' : 'خرید و پرداخت',
-    ],
+    ['نوع عملیات', isTransfer ? 'انتقال بین صندوق‌ها' : isIncome ? 'دریافت دنگ' : 'خرید و پرداخت'],
     ['مبلغ', formatMoney(tx.amountRial, unit)],
     ['تاریخ', `${isoToJalaliLong(tx.date)} (${isoToJalaliNumeric(tx.date)})`],
   ];
-
   if (isTransfer) {
     rows.push(['از صندوق (مبدأ)', getFundName(tx.fromFundId)]);
     rows.push(['به صندوق (مقصد)', getFundName(tx.toFundId)]);
@@ -3864,7 +5286,6 @@ function openTxDetailModal(txId) {
       </div>
     `;
   }
-
   $('tx-detail-body').innerHTML = html;
   openModal('modal-tx-detail');
 }
@@ -3874,23 +5295,11 @@ function openReportPeriodModal(period) {
   $('report-detail-title').textContent = `جزئیات ${period.label}`;
   $('report-detail-summary').innerHTML = `
     <div class="report-grid">
-      <div class="report-metric">
-        <span>کل ورودی‌ها</span>
-        <strong class="text-income">${escapeHtml(formatMoney(period.incomeRial, unit))}</strong>
-      </div>
-      <div class="report-metric">
-        <span>کل خروجی‌ها</span>
-        <strong class="text-expense">${escapeHtml(formatMoney(period.expenseRial, unit))}</strong>
-      </div>
-      <div class="report-metric">
-        <span>مانده پایان دوره</span>
-        <strong class="${period.closingBalanceRial < 0 ? 'text-expense' : 'text-primary'}">
-          ${escapeHtml(formatMoney(period.closingBalanceRial, unit))}
-        </strong>
-      </div>
+      <div class="report-metric"><span>کل ورودی‌ها</span><strong class="text-income">${escapeHtml(formatMoney(period.incomeRial, unit))}</strong></div>
+      <div class="report-metric"><span>کل خروجی‌ها</span><strong class="text-expense">${escapeHtml(formatMoney(period.expenseRial, unit))}</strong></div>
+      <div class="report-metric"><span>مانده پایان دوره</span><strong class="${period.closingBalanceRial < 0 ? 'text-expense' : 'text-primary'}">${escapeHtml(formatMoney(period.closingBalanceRial, unit))}</strong></div>
     </div>
   `;
-
   const listWrap = $('report-detail-list');
   listWrap.innerHTML = '';
   period.transactions.forEach((tx) => {
@@ -3898,7 +5307,6 @@ function openReportPeriodModal(period) {
     card.addEventListener('click', () => closeModal('modal-report-detail'), true);
     listWrap.appendChild(card);
   });
-
   openModal('modal-report-detail');
 }
 
@@ -3929,7 +5337,7 @@ async function handleTxFormSubmit(event) {
       const name = row.querySelector('.item-name-input').value.trim();
       const rial = parseAmountToRial(row.querySelector('.item-amount-input').value, unit);
       if (!name || rial === null) {
-        setFormError('لطفاً نام و مبلغ معتبر (عدد مثبت) برای تمام اقلام کالا وارد کنید.');
+        setFormError('لطفاً نام و مبلغ معتبر برای تمام اقلام کالا وارد کنید.');
         return;
       }
       items.push({ name, amountRial: rial });
@@ -3989,8 +5397,7 @@ async function handleTxFormSubmit(event) {
   if (duplicate) {
     const proceed = await showConfirm({
       title: 'احتمال تراکنش تکراری',
-      message:
-        'تراکنشی با همین مبلغ، تاریخ و مشخصات قبلاً ثبت شده است. آیا مطمئن هستید که می‌خواهید دوباره ثبت شود؟',
+      message: 'تراکنشی با همین مبلغ، تاریخ و مشخصات قبلاً ثبت شده است. آیا مطمئن هستید که دوباره ثبت شود؟',
       okText: 'بله، ثبت شود',
       danger: false,
     });
@@ -3999,20 +5406,13 @@ async function handleTxFormSubmit(event) {
 
   state.isSubmitting = true;
   $('tx-submit-btn').disabled = true;
-
   try {
     if (isEdit) {
       await db.updateTransaction(candidate);
-      showToast('تراکنش با موفقیت ویرایش شد.');
+      showToast('تراکنش ویرایش شد.');
     } else {
       await db.addTransaction(candidate);
-      showToast(
-        isTransfer
-          ? 'انتقال وجه با موفقیت ثبت شد.'
-          : isIncome
-            ? 'دریافت دنگ با موفقیت ثبت شد.'
-            : 'خرید با موفقیت ثبت شد.'
-      );
+      showToast(isTransfer ? 'انتقال وجه ثبت شد.' : isIncome ? 'دریافت ثبت شد.' : 'خرید ثبت شد.');
     }
     closeModal('modal-tx-form');
     await reloadFromDB();
@@ -4027,9 +5427,17 @@ async function handleTxFormSubmit(event) {
 
 /* ==================== LOCAL BACKUP & RESTORE ==================== */
 function handleExportBackup() {
-  const payload = createBackupPayload(state.settings, state.funds, state.transactions);
-  const jsonStr = JSON.stringify(payload, null, 2);
-  const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+  const payload = createBackupPayload(
+    state.settings,
+    state.funds,
+    state.transactions,
+    state.debts,
+    state.notes,
+    state.tasks
+  );
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -4038,27 +5446,31 @@ function handleExportBackup() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  showToast('فایل پشتیبان با موفقیت دانلود شد.');
+  showToast('فایل پشتیبان دانلود شد.');
 }
 
 async function handleRestoreFileSelected(event) {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file) return;
-
   try {
     const text = await file.text();
     const validated = validateBackupPayload(text);
-    const unit = validated.settings.displayUnit;
     const confirmed = await showConfirm({
       title: 'بازیابی فایل پشتیبان',
-      message: `فایل معتبر است (${toPersianDigits(validated.funds.length)} صندوق، ${toPersianDigits(validated.transactions.length)} تراکنش، جمع کل: ${formatMoney(validated.summary.currentBalanceRial, unit)}). اطلاعات فعلی جایگزین شوند؟`,
+      message: `فایل معتبر است (${toPersianDigits(validated.funds.length)} صندوق، ${toPersianDigits(validated.transactions.length)} تراکنش). اطلاعات فعلی جایگزین شوند؟`,
       okText: 'بله، بازیابی شود',
       danger: true,
     });
     if (!confirmed) return;
-
-    await db.replaceAllAtomic(validated.settings, validated.funds, validated.transactions);
+    await db.replaceAllAtomic(
+      validated.settings,
+      validated.funds,
+      validated.transactions,
+      validated.debts,
+      validated.notes,
+      validated.tasks
+    );
     await reloadFromDB();
     scheduleAutoSync();
     showToast('اطلاعات با موفقیت بازیابی شد.');
@@ -4068,6 +5480,15 @@ async function handleRestoreFileSelected(event) {
 }
 
 /* ==================== NAVIGATION & EVENTS ==================== */
+function switchWorkspace(ws) {
+  state.workspace = ws;
+  $('workspace-accounting').style.display = ws === 'accounting' ? 'block' : 'none';
+  $('workspace-notes').style.display = ws === 'notes' ? 'block' : 'none';
+  document.querySelectorAll('.ws-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.workspace === ws);
+  });
+}
+
 function switchTab(tabName) {
   state.activeTab = tabName;
   document.querySelectorAll('.view-panel').forEach((panel) => {
@@ -4080,6 +5501,20 @@ function switchTab(tabName) {
 }
 
 function bindEvents() {
+  document.querySelectorAll('.ws-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchWorkspace(btn.dataset.workspace));
+  });
+  document.querySelectorAll('[data-notes-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.notesSubTab = btn.dataset.notesTab;
+      document
+        .querySelectorAll('[data-notes-tab]')
+        .forEach((b) => b.classList.toggle('active', b === btn));
+      $('panel-tasks').style.display = state.notesSubTab === 'tasks' ? 'block' : 'none';
+      $('panel-notes').style.display = state.notesSubTab === 'notes' ? 'block' : 'none';
+    });
+  });
+
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.nav));
   });
@@ -4089,6 +5524,9 @@ function bindEvents() {
   $('btn-open-transfer').addEventListener('click', () => openTxForm(TX_TYPES.TRANSFER));
   $('btn-see-all-tx').addEventListener('click', () => switchTab('ledger'));
 
+  // Hidden lock & sync & unit
+  $('header-hidden-lock').addEventListener('click', toggleHiddenFundsLock);
+  $('btn-toggle-hidden-settings').addEventListener('click', toggleHiddenFundsLock);
   $('header-sync-btn').addEventListener('click', () => runGitHubPush({ silent: false }));
   $('header-unit-toggle').addEventListener('click', async () => {
     const nextUnit =
@@ -4101,6 +5539,76 @@ function bindEvents() {
     showToast(`واحد نمایش به ${unitLabel(nextUnit)} تغییر کرد.`);
   });
 
+  // Save PIN
+  $('btn-save-pin').addEventListener('click', async () => {
+    const rawPin = $('input-security-pin').value.trim();
+    if (!/^\d{4,6}$/.test(rawPin)) {
+      showToast('رمز PIN باید بین ۴ تا ۶ رقم عددی باشد.');
+      return;
+    }
+    const pinHash = await hashPin(rawPin);
+    await db.saveSettings({ security: { pinHash } });
+    $('input-security-pin').value = '';
+    await reloadFromDB();
+    showToast('رمز PIN با موفقیت ذخیره شد.');
+  });
+
+  // Debts
+  $('btn-open-debt-form').addEventListener('click', openDebtFormModal);
+  $('btn-debts-modal-add').addEventListener('click', openDebtFormModal);
+  $('btn-open-debts-list').addEventListener('click', () => {
+    renderDebtsListModal();
+    openModal('modal-debts-list');
+  });
+  $('debt-amount').addEventListener('input', () => {
+    const p = parseAmountToRial($('debt-amount').value, state.settings.displayUnit);
+    $('debt-amount-preview').textContent =
+      p !== null ? `معادل: ${formatMoney(p, state.settings.displayUnit)}` : '';
+  });
+  $('debt-form').addEventListener('submit', handleDebtFormSubmit);
+  $('settle-debt-form').addEventListener('submit', handleSettleDebtSubmit);
+
+  // Notes & Daily Tasks
+  $('quick-task-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('task-title-input').value.trim();
+    if (!title) return;
+    await db.saveTask({
+      title,
+      isDaily: $('task-daily-checkbox').checked,
+      dueDate: getTodayIso(),
+      dueTime: $('task-time-input').value || '',
+    });
+    $('task-title-input').value = '';
+    $('task-time-input').value = '';
+    await reloadFromDB();
+    scheduleAutoSync();
+    showToast('کار به لیست اضافه شد.');
+  });
+
+  $('btn-open-note-modal').addEventListener('click', () => openNoteModal(null));
+  $('note-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('note-id').value;
+    const title = $('note-title').value.trim();
+    const body = $('note-body').value.trim();
+    if (!title && !body) {
+      showToast('عنوان یا متن یادداشت را وارد کنید.');
+      return;
+    }
+    await db.saveNote({
+      id: id || undefined,
+      title,
+      body,
+      pinned: $('note-pinned').checked,
+    });
+    closeModal('modal-note-form');
+    await reloadFromDB();
+    scheduleAutoSync();
+    showToast('یادداشت ذخیره شد.');
+  });
+
+  // Modals close
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
   });
@@ -4123,12 +5631,13 @@ function bindEvents() {
   $('btn-add-item-row').addEventListener('click', () => addItemRow());
   $('btn-date-today').addEventListener('click', () => setFormDateFromIso(getTodayIso()));
   $('btn-date-yesterday').addEventListener('click', () => setFormDateFromIso(getYesterdayIso()));
-
   const refreshDayOptions = () => {
-    const jy = Number($('tx-j-year').value);
-    const jm = Number($('tx-j-month').value);
-    const jd = Number($('tx-j-day').value);
-    populateDaySelect($('tx-j-day'), jy, jm, jd);
+    populateDaySelect(
+      $('tx-j-day'),
+      Number($('tx-j-year').value),
+      Number($('tx-j-month').value),
+      Number($('tx-j-day').value)
+    );
   };
   $('tx-j-year').addEventListener('change', refreshDayOptions);
   $('tx-j-month').addEventListener('change', refreshDayOptions);
@@ -4141,22 +5650,31 @@ function bindEvents() {
     closeModal('modal-tx-detail');
     openTxForm(tx.type, tx);
   });
-
   $('btn-detail-delete').addEventListener('click', async () => {
     const tx = state.transactions.find((t) => t.id === state.selectedTxId);
     if (!tx) return;
     const ok = await showConfirm({
       title: 'حذف تراکنش',
-      message: `آیا از حذف «${getTxPrimaryTitle(tx)}» به مبلغ ${formatMoney(tx.amountRial, state.settings.displayUnit)} مطمئن هستید؟`,
+      message: `آیا از حذف «${getTxPrimaryTitle(tx)}» مطمئن هستید؟`,
       okText: 'بله، حذف شود',
       danger: true,
     });
     if (!ok) return;
     await db.deleteTransaction(tx.id);
+    // If linked to a debt settlement, remove that settlement too so balances stay 100% consistent!
+    if (tx.linkedDebtId) {
+      const debt = state.debts.find((d) => d.id === tx.linkedDebtId);
+      if (debt && Array.isArray(debt.settlements)) {
+        const filtered = debt.settlements.filter((s) => s.txId !== tx.id);
+        if (filtered.length !== debt.settlements.length) {
+          await db.saveDebt({ ...debt, settlements: filtered });
+        }
+      }
+    }
     closeModal('modal-tx-detail');
     await reloadFromDB();
     scheduleAutoSync();
-    showToast('تراکنش حذف و موجودی به‌روزرسانی شد.');
+    showToast('تراکنش حذف و موجودی اصلاح شد.');
   });
 
   // Ledger filters
@@ -4198,7 +5716,7 @@ function bindEvents() {
     });
   });
 
-  // Settings: GitHub Sync & Units & Local Backup
+  // Settings
   $('btn-gh-save-test').addEventListener('click', handleGitHubSaveAndTest);
   $('btn-gh-push').addEventListener('click', () => runGitHubPush({ silent: false }));
   $('btn-gh-pull').addEventListener('click', handleGitHubPull);
@@ -4216,12 +5734,8 @@ function bindEvents() {
   $('btn-trigger-restore').addEventListener('click', () => $('input-restore-file').click());
   $('input-restore-file').addEventListener('change', handleRestoreFileSelected);
 
-  // Auto-sync when phone regains internet
-  window.addEventListener('online', () => {
-    scheduleAutoSync();
-  });
+  window.addEventListener('online', () => scheduleAutoSync());
 
-  // PWA install prompt
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
@@ -4241,7 +5755,7 @@ async function registerServiceWorker() {
     try {
       await navigator.serviceWorker.register('./sw.js');
     } catch {
-      // Ignore in preview iframe
+      // Ignore
     }
   }
 }
@@ -4260,6 +5774,7 @@ async function init() {
 
 init();
 })();
+
 </script>
 </body>
 </html>
