@@ -3522,10 +3522,12 @@ function isOptionAsset(assetType) {
 function inferAssetTypeFromSymbol(rawSymbol) {
   const sym = normalizeFa(rawSymbol).replace(/\s+/g, '');
   if (!sym) return BOURSE_ASSET_TYPES.STOCK;
-  if (sym.startsWith('ض') && /\d{3,}/.test(sym)) {
+  // Iranian TSE/IFB Call options start with ض + underlying code + 3-4 digits (e.g., ضخود1012, ضسپا4011)
+  if (sym.startsWith('ض') && /\d{2,}/.test(sym)) {
     return BOURSE_ASSET_TYPES.CALL_OPTION;
   }
-  if (sym.startsWith('ط') && /\d{3,}/.test(sym)) {
+  // Iranian TSE/IFB Put options start with ط + underlying code + 3-4 digits (e.g., طخود1012)
+  if (sym.startsWith('ط') && /\d{2,}/.test(sym)) {
     return BOURSE_ASSET_TYPES.PUT_OPTION;
   }
   for (const prefix of KNOWN_FIXED_INCOME_PREFIXES) {
@@ -4214,7 +4216,12 @@ function exportBourseTradesToCsv(trades = []) {
 }
 
 /**
- * Computes Weighted Average Cost portfolio, Realized P&L, Unrealized P&L, and Options summary.
+ * Computes Weighted Average Cost portfolio supporting BOTH:
+ * - Long positions (openQuantity > 0): Stocks, Fixed-Income ETFs, Bought Options
+ * - Short / Covered Call positions (openQuantity < 0): Written Options (فروش تعهدی / کاوردکال)
+ *   * Selling an option first collects net premium (shortProceedsBasisRial) and opens openQuantity < 0
+ *   * Buying it back (Buy-to-Close) realizes: collectedPremium - buybackCost - fees
+ *   * Expiring worthless (EXPIRED) realizes +100% of collected net premium as PROFIT!
  */
 function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
   const ordered = [...trades].sort((a, b) => {
@@ -4235,9 +4242,10 @@ function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
         symbol: t.symbol,
         assetType: t.assetType,
         contractSize: t.contractSize || 1,
-        openQuantity: 0,
-        totalCostBasisRial: 0,
-        avgCostPerUnitRial: 0,
+        openQuantity: 0, // > 0 Long, < 0 Short (Covered Call / Written Option)
+        totalCostBasisRial: 0, // Long cost basis (including buy fees)
+        shortProceedsBasisRial: 0, // Short net premium collected (after sell fees)
+        avgCostPerUnitRial: 0, // Avg buy price (Long) or Avg sell price (Short)
         realizedPnlRial: 0,
         feesRial: 0,
         tradeCount: 0,
@@ -4257,78 +4265,165 @@ function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
     if (t.optionStatus) pos.optionStatus = t.optionStatus;
 
     const mult = isOptionAsset(pos.assetType) ? pos.contractSize : 1;
+    const feeTotal = t.feeRial || 0;
 
     if (t.side === BOURSE_SIDES.BUY) {
-      const totalBuyCostRial = t.quantity * t.priceRial * mult + (t.feeRial || 0);
-      pos.openQuantity += t.quantity;
-      pos.totalCostBasisRial += totalBuyCostRial;
-      pos.avgCostPerUnitRial =
-        pos.openQuantity > 0
-          ? Math.round(pos.totalCostBasisRial / (pos.openQuantity * mult))
-          : 0;
-    } else {
-      const netProceedsRial = t.quantity * t.priceRial * mult - (t.feeRial || 0);
-      const qtyClosed = Math.min(t.quantity, Math.max(0, pos.openQuantity));
-      let costOfSoldRial = 0;
-      if (qtyClosed > 0 && pos.openQuantity > 0) {
-        costOfSoldRial = Math.round((pos.totalCostBasisRial * qtyClosed) / pos.openQuantity);
-      }
-      const realized = netProceedsRial - costOfSoldRial;
-      pos.realizedPnlRial += realized;
-      totalRealizedPnlRial += realized;
+      let remainingBuy = t.quantity;
 
-      pos.openQuantity = Math.max(0, pos.openQuantity - qtyClosed);
-      pos.totalCostBasisRial = Math.max(0, pos.totalCostBasisRial - costOfSoldRial);
-      pos.avgCostPerUnitRial =
-        pos.openQuantity > 0
-          ? Math.round(pos.totalCostBasisRial / (pos.openQuantity * mult))
-          : 0;
-      if (isOptionAsset(pos.assetType) && pos.openQuantity === 0 && pos.optionStatus === OPTION_STATUSES.OPEN) {
-        pos.optionStatus = OPTION_STATUSES.CLOSED;
+      // Step 1: If we have an open SHORT (Covered Call) position, this BUY closes it first!
+      if (pos.openQuantity < 0) {
+        const shortQty = Math.abs(pos.openQuantity);
+        const qtyClosed = Math.min(remainingBuy, shortQty);
+        const proRataFee = Math.round((feeTotal * qtyClosed) / t.quantity);
+        const buybackCostRial = qtyClosed * t.priceRial * mult + proRataFee;
+        const collectedPremiumRial = Math.round(
+          (pos.shortProceedsBasisRial * qtyClosed) / shortQty
+        );
+        const realized = collectedPremiumRial - buybackCostRial;
+        pos.realizedPnlRial += realized;
+        totalRealizedPnlRial += realized;
+
+        pos.openQuantity += qtyClosed; // moves toward 0
+        pos.shortProceedsBasisRial = Math.max(0, pos.shortProceedsBasisRial - collectedPremiumRial);
+        remainingBuy -= qtyClosed;
+
+        if (pos.openQuantity === 0 && isOptionAsset(pos.assetType) && pos.optionStatus === OPTION_STATUSES.OPEN) {
+          pos.optionStatus = OPTION_STATUSES.CLOSED;
+        }
       }
+
+      // Step 2: Any remaining BUY quantity opens/adds to a LONG position
+      if (remainingBuy > 0) {
+        const proRataFee = Math.round((feeTotal * remainingBuy) / t.quantity);
+        const buyCostRial = remainingBuy * t.priceRial * mult + proRataFee;
+        pos.openQuantity += remainingBuy;
+        pos.totalCostBasisRial += buyCostRial;
+      }
+    } else {
+      // SELL
+      let remainingSell = t.quantity;
+
+      // Step 1: If we have an open LONG position, this SELL closes it first
+      if (pos.openQuantity > 0) {
+        const qtyClosed = Math.min(remainingSell, pos.openQuantity);
+        const proRataFee = Math.round((feeTotal * qtyClosed) / t.quantity);
+        const netProceedsRial = qtyClosed * t.priceRial * mult - proRataFee;
+        const costOfSoldRial = Math.round(
+          (pos.totalCostBasisRial * qtyClosed) / pos.openQuantity
+        );
+        const realized = netProceedsRial - costOfSoldRial;
+        pos.realizedPnlRial += realized;
+        totalRealizedPnlRial += realized;
+
+        pos.openQuantity -= qtyClosed;
+        pos.totalCostBasisRial = Math.max(0, pos.totalCostBasisRial - costOfSoldRial);
+        remainingSell -= qtyClosed;
+
+        if (pos.openQuantity === 0 && isOptionAsset(pos.assetType) && pos.optionStatus === OPTION_STATUSES.OPEN) {
+          pos.optionStatus = OPTION_STATUSES.CLOSED;
+        }
+      }
+
+      // Step 2: Any remaining SELL on an option (or short) opens/adds to a SHORT / COVERED CALL position!
+      if (remainingSell > 0) {
+        const proRataFee = Math.round((feeTotal * remainingSell) / t.quantity);
+        const netPremiumRial = remainingSell * t.priceRial * mult - proRataFee;
+        if (isOptionAsset(pos.assetType)) {
+          pos.openQuantity -= remainingSell; // negative = Short / Covered Call
+          pos.shortProceedsBasisRial += netPremiumRial;
+        } else {
+          // For stocks without prior buy record (e.g. partial history import), record net proceeds without fake short
+          pos.realizedPnlRial += netPremiumRial;
+          totalRealizedPnlRial += netPremiumRial;
+        }
+      }
+    }
+
+    // Recompute average price per share/unit
+    if (pos.openQuantity > 0) {
+      pos.avgCostPerUnitRial = Math.round(pos.totalCostBasisRial / (pos.openQuantity * mult));
+    } else if (pos.openQuantity < 0) {
+      pos.avgCostPerUnitRial = Math.round(
+        pos.shortProceedsBasisRial / (Math.abs(pos.openQuantity) * mult)
+      );
+    } else {
+      pos.avgCostPerUnitRial = 0;
     }
   }
 
   let totalMarketValueRial = 0;
   let totalCostBasisRial = 0;
   let totalUnrealizedPnlRial = 0;
+  let totalShortPremiumOpenRial = 0;
   const positions = [];
 
   for (const pos of positionsMap.values()) {
     const mult = isOptionAsset(pos.assetType) ? pos.contractSize : 1;
+
+    // Handle EXPIRED or EXERCISED option lifecycle accurately for BOTH Long and Short (Covered Call)!
     if (
       isOptionAsset(pos.assetType) &&
-      pos.optionStatus === OPTION_STATUSES.EXPIRED &&
-      pos.openQuantity > 0
+      pos.openQuantity !== 0 &&
+      (pos.optionStatus === OPTION_STATUSES.EXPIRED || pos.optionStatus === OPTION_STATUSES.EXERCISED)
     ) {
-      pos.realizedPnlRial -= pos.totalCostBasisRial;
-      totalRealizedPnlRial -= pos.totalCostBasisRial;
+      if (pos.openQuantity > 0) {
+        // Long option expired worthless -> loss of paid premium
+        pos.realizedPnlRial -= pos.totalCostBasisRial;
+        totalRealizedPnlRial -= pos.totalCostBasisRial;
+        pos.totalCostBasisRial = 0;
+      } else {
+        // Short / Covered Call option expired or exercised -> KEEP 100% of net collected premium as PROFIT!
+        pos.realizedPnlRial += pos.shortProceedsBasisRial;
+        totalRealizedPnlRial += pos.shortProceedsBasisRial;
+        pos.shortProceedsBasisRial = 0;
+      }
       pos.openQuantity = 0;
-      pos.totalCostBasisRial = 0;
       pos.avgCostPerUnitRial = 0;
     }
 
+    const isShort = pos.openQuantity < 0;
+    const absQty = Math.abs(pos.openQuantity);
     const lastPriceRial = Number.isSafeInteger(marketPricesMap[pos.symbol])
       ? marketPricesMap[pos.symbol]
       : pos.avgCostPerUnitRial;
 
-    const marketValueRial =
-      pos.openQuantity > 0 ? pos.openQuantity * lastPriceRial * mult : 0;
-    const estExitFeeRial =
-      pos.openQuantity > 0
-        ? computeTradeFeeRial(pos.assetType, BOURSE_SIDES.SELL, pos.openQuantity, lastPriceRial, mult)
-        : 0;
-    const unrealizedPnlRial =
-      pos.openQuantity > 0
-        ? marketValueRial - estExitFeeRial - pos.totalCostBasisRial
-        : 0;
+    let marketValueRial = 0;
+    let unrealizedPnlRial = 0;
 
-    totalMarketValueRial += marketValueRial;
-    totalCostBasisRial += pos.totalCostBasisRial;
+    if (pos.openQuantity > 0) {
+      marketValueRial = pos.openQuantity * lastPriceRial * mult;
+      const estExitFeeRial = computeTradeFeeRial(
+        pos.assetType,
+        BOURSE_SIDES.SELL,
+        pos.openQuantity,
+        lastPriceRial,
+        mult
+      );
+      unrealizedPnlRial = marketValueRial - estExitFeeRial - pos.totalCostBasisRial;
+      totalMarketValueRial += marketValueRial;
+      totalCostBasisRial += pos.totalCostBasisRial;
+    } else if (isShort) {
+      // For Short / Covered Call: current buyback liability is negative market value;
+      // unrealized P&L = collected net premium - (current buyback cost + buyback fee)
+      const buybackGross = absQty * lastPriceRial * mult;
+      const estBuybackFee = computeTradeFeeRial(
+        pos.assetType,
+        BOURSE_SIDES.BUY,
+        absQty,
+        lastPriceRial,
+        mult
+      );
+      marketValueRial = -buybackGross;
+      unrealizedPnlRial = pos.shortProceedsBasisRial - (buybackGross + estBuybackFee);
+      totalMarketValueRial += marketValueRial;
+      totalShortPremiumOpenRial += pos.shortProceedsBasisRial;
+    }
+
     totalUnrealizedPnlRial += unrealizedPnlRial;
 
     positions.push({
       ...pos,
+      isShort,
       lastPriceRial,
       marketValueRial,
       unrealizedPnlRial,
@@ -4336,15 +4431,16 @@ function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
   }
 
   positions.sort((a, b) => {
-    if ((b.openQuantity > 0) !== (a.openQuantity > 0)) return b.openQuantity > 0 ? 1 : -1;
-    return b.marketValueRial - a.marketValueRial;
+    if ((b.openQuantity !== 0) !== (a.openQuantity !== 0)) return b.openQuantity !== 0 ? 1 : -1;
+    return Math.abs(b.marketValueRial) - Math.abs(a.marketValueRial);
   });
 
   return {
     positions,
-    openPositionCount: positions.filter((p) => p.openQuantity > 0).length,
+    openPositionCount: positions.filter((p) => p.openQuantity !== 0).length,
     totalMarketValueRial,
     totalCostBasisRial,
+    totalShortPremiumOpenRial,
     totalRealizedPnlRial,
     totalUnrealizedPnlRial,
     totalNetPnlRial: totalRealizedPnlRial + totalUnrealizedPnlRial,
@@ -6494,7 +6590,10 @@ function createV4Controller({
       posEl.innerHTML = portfolio.positions
         .map((p) => {
           const isOpt = isOptionAsset(p.assetType);
-          const pnl = p.openQuantity > 0 ? p.unrealizedPnlRial : p.realizedPnlRial;
+          const isShort = Boolean(p.isShort);
+          const absQty = Math.abs(p.openQuantity);
+          const isOpen = p.openQuantity !== 0;
+          const pnl = isOpen ? p.unrealizedPnlRial : p.realizedPnlRial;
           const pnlClass = pnl >= 0 ? 'text-income' : 'text-expense';
           return `
             <div class="card" style="margin-bottom:10px; padding:12px;">
@@ -6502,23 +6601,28 @@ function createV4Controller({
                 <div>
                   <strong style="font-size:15px;">${v4Esc(p.symbol)}</strong>
                   <span class="pill-badge" style="margin-right:6px;">${assetTypeLabel(p.assetType)}</span>
-                  ${isOpt && p.optionStatus ? `<span class="pill-badge">${v4Esc(p.optionStatus)}</span>` : ''}
+                  ${isShort ? '<span class="pill-badge pill-ok" style="margin-right:4px;">فروش تعهدی (کاوردکال)</span>' : ''}
+                  ${isOpt && !isOpen && p.optionStatus ? `<span class="pill-badge">${v4Esc(p.optionStatus)}</span>` : ''}
                 </div>
                 <strong class="${pnlClass}">${formatMoney(pnl, unit)}</strong>
               </div>
               <div class="bourse-pos-grid">
-                <div><span>مانده:</span> <strong>${toPersianDigits(p.openQuantity.toLocaleString('en-US'))}${isOpt ? ' قرارداد' : ''}</strong></div>
-                <div><span>میانگین خرید:</span> <strong>${toPersianDigits(p.avgCostPerUnitRial.toLocaleString('en-US'))} ریال</strong></div>
-                <div><span>قیمت فعلی:</span> <strong>${toPersianDigits(p.lastPriceRial.toLocaleString('en-US'))} ریال</strong></div>
+                <div><span>${isShort ? 'تعهد باز:' : 'مانده:'}</span> <strong>${toPersianDigits(absQty.toLocaleString('en-US'))}${isOpt ? (isShort ? ' قرارداد فروش' : ' قرارداد') : ''}</strong></div>
+                <div><span>${isShort ? 'میانگین فروش:' : 'میانگین خرید:'}</span> <strong>${toPersianDigits(p.avgCostPerUnitRial.toLocaleString('en-US'))} ریال</strong></div>
+                ${
+                  isShort
+                    ? `<div><span>پرمیوم دریافتی:</span> <strong class="text-income">${formatMoney(p.shortProceedsBasisRial, unit)}</strong></div>`
+                    : `<div><span>قیمت فعلی:</span> <strong>${toPersianDigits(p.lastPriceRial.toLocaleString('en-US'))} ریال</strong></div>`
+                }
                 <div><span>سود تحقق‌یافته:</span> <strong class="${p.realizedPnlRial >= 0 ? 'text-income' : 'text-expense'}">${formatMoney(p.realizedPnlRial, unit)}</strong></div>
               </div>
               ${
-                p.openQuantity > 0
-                  ? `<div style="display:flex; gap:8px; margin-top:8px;">
+                isOpen
+                  ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
                       <button type="button" class="mini-pill" data-update-price="${v4Esc(p.symbol)}" data-cur-price="${p.lastPriceRial}">به‌روزرسانی قیمت (ریال)</button>
                       ${
                         isOpt
-                          ? `<button type="button" class="mini-pill" data-expire-option="${v4Esc(p.symbol)}">ثبت منقضی شدن اختیار</button>`
+                          ? `<button type="button" class="mini-pill" data-expire-option="${v4Esc(p.symbol)}" data-is-short="${isShort ? '1' : '0'}">${isShort ? 'سررسید بدون اعمال (سود پرمیوم)' : 'ثبت منقضی شدن اختیار'}</button>`
                           : ''
                       }
                     </div>`
@@ -7260,7 +7364,7 @@ function createV4Controller({
         const sym = expBtn.dataset.expireOption;
         const ok = await confirmAction({
           title: 'ثبت منقضی شدن اختیار',
-          message: `آیا قرارداد اختیار «${sym}» بدون اعمال منقضی شده است؟ (ارزش باقیمانده صفر و زیان تحقق‌یافته ثبت می‌شود)`,
+          message: expBtn.dataset.isShort === '1' ? `آیا قرارداد فروش تعهدی (کاوردکال) «${sym}» بدون اعمال منقضی شده است؟ (کل پرمیوم دریافتی به‌عنوان سود تحقق‌یافته ثبت می‌شود)` : `آیا قرارداد اختیار خریداری‌شده «${sym}» بدون اعمال منقضی شده است؟ (ارزش باقیمانده صفر و زیان تحقق‌یافته ثبت می‌شود)`,
           okText: 'بله، منقضی شد',
           danger: true,
         });
