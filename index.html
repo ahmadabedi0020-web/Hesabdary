@@ -1135,6 +1135,86 @@ textarea {
   border-right: 4px solid var(--primary);
 }
 
+/* === V4 STYLES === */
+.workspace-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ws-btn { font-size: 12px; padding: 9px 6px; }
+.shared-status-banner {
+  background: linear-gradient(135deg, #ecfeff, #f0fdfa);
+  border: 1px solid #99f6e4;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.business-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.biz-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+.biz-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.biz-sale-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.biz-sale-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.pill-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+}
+.pill-ok { background: #dcfce7; color: #166534; }
+.pill-warn { background: #fef3c7; color: #92400e; }
+.bourse-pos-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.bourse-pos-grid strong { color: var(--text); }
+.tier-presets-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.success-box {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
+
 </style>
   <title>حسابدار شخصی</title>
 </head>
@@ -1166,8 +1246,11 @@ textarea {
       <button type="button" class="ws-btn active" data-workspace="accounting" id="ws-btn-accounting">
         حسابداری
       </button>
+      <button type="button" class="ws-btn" data-workspace="bourse" id="ws-btn-bourse">
+        بورس و آپشن
+      </button>
       <button type="button" class="ws-btn" data-workspace="notes" id="ws-btn-notes">
-        یادداشت و کارهای روزانه
+        یادداشت و کارها
       </button>
     </div>
 
@@ -1212,6 +1295,51 @@ textarea {
           <button type="button" class="cta-btn cta-transfer" id="btn-open-transfer">
             <span>⇄ انتقال وجه بین صندوق‌ها</span>
           </button>
+
+          <!-- SHARED FUND STATUS BANNER -->
+          <div class="shared-status-banner" id="home-shared-status-banner" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <span class="pill-badge pill-ok" id="shared-banner-badge">صندوق مشترک</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="mini-pill" id="btn-shared-banner-sync">همگام‌سازی الان</button>
+                <button type="button" class="mini-pill" id="btn-shared-banner-settings">تنظیمات</button>
+              </div>
+            </div>
+            <div id="shared-banner-meta" style="font-size:11.5px; color:var(--text-muted);"></div>
+          </div>
+
+          <!-- BUSINESS / SHOHAZ SHOP PANEL -->
+          <div class="business-panel" id="home-business-panel" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="font-size:14.5px;">پنل کسب‌وکار و فروش (شوهاز)</strong>
+              <span class="pill-badge pill-ok" id="biz-low-stock-badge">انبار</span>
+            </div>
+            <div class="biz-metrics-grid">
+              <div class="report-metric">
+                <span>فروش کل</span>
+                <strong id="biz-total-revenue">۰ تومان</strong>
+              </div>
+              <div class="report-metric">
+                <span>سود خالص واقعی</span>
+                <strong class="text-income" id="biz-net-profit">۰ تومان</strong>
+              </div>
+              <div class="report-metric">
+                <span>فروش امروز</span>
+                <strong id="biz-today-sales">۰ تومان</strong>
+              </div>
+              <div class="report-metric">
+                <span>برداشت شرکا</span>
+                <strong id="biz-partner-drawings">۰ تومان</strong>
+              </div>
+            </div>
+            <div class="biz-actions-grid">
+              <button type="button" class="btn btn-primary" id="btn-open-biz-sale" style="min-height:40px; font-size:13px;">+ ثبت فروش (گرمی/عادی)</button>
+              <button type="button" class="btn btn-secondary" id="btn-open-biz-inventory" style="min-height:40px; font-size:13px;">انبار و موجودی گرمی</button>
+              <button type="button" class="btn btn-secondary" id="btn-open-biz-shift" style="min-height:40px; font-size:13px;">بستن صندوق روزانه</button>
+              <button type="button" class="btn btn-secondary" id="btn-open-shared-fund" style="min-height:40px; font-size:13px;">اشتراک با شریک</button>
+            </div>
+            <div id="biz-recent-sales"></div>
+          </div>
 
           <!-- ADVANCED FUND: DEBTS & RECEIVABLES BANNER -->
           <div class="debt-banner" id="home-debts-banner" style="display:none;">
@@ -1468,6 +1596,48 @@ textarea {
   </div>
 
   <!-- MODAL: ADD / EDIT FUND -->
+    <!-- ==================== BOURSE & OPTIONS WORKSPACE ==================== -->
+    <div id="workspace-bourse" style="display:none;">
+      <main class="main-content" style="padding-bottom:32px;">
+        <div class="hero-card" style="background:linear-gradient(135deg, #0f172a, #1e3a5f);">
+          <div class="hero-label">
+            <span>ارزش فعلی پرتفوی بورس و آپشن</span>
+            <span class="hero-badge" id="bourse-open-count-badge">۰ نماد باز</span>
+          </div>
+          <div class="hero-amount" id="bourse-market-value">۰ تومان</div>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <span class="hero-stat-label">سود تحقق‌یافته</span>
+              <span class="hero-stat-value" id="bourse-realized-pnl">۰ تومان</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-label">سود تحقق‌نیافته</span>
+              <span class="hero-stat-value" id="bourse-unrealized-pnl">۰ تومان</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-label">کل کارمزدها</span>
+              <span class="hero-stat-value" id="bourse-total-fees">۰ تومان</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-actions" style="margin-bottom:14px;">
+          <button type="button" class="cta-btn cta-income" id="btn-open-bourse-trade">+ ثبت معامله دستی</button>
+          <button type="button" class="cta-btn cta-transfer" id="btn-open-bourse-import" style="margin:0;">ورود فایل کارگزاری</button>
+        </div>
+
+        <div class="section-header">
+          <h2 class="section-title">پرتفوی و موقعیت‌های باز</h2>
+        </div>
+        <div id="bourse-positions-list"></div>
+
+        <div class="section-header" style="margin-top:16px;">
+          <h2 class="section-title">تاریخچه معاملات انجام‌شده</h2>
+        </div>
+        <div id="bourse-trades-list" class="tx-list"></div>
+      </main>
+    </div>
+
   <div class="modal-backdrop" id="modal-fund-form" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -1489,7 +1659,8 @@ textarea {
           <label class="field-label" for="fund-mode">حالت حسابداری صندوق</label>
           <select id="fund-mode" class="field-select">
             <option value="SIMPLE">ساده (دنگ، خرید و انتقال)</option>
-            <option value="ADVANCED">پیشرفته (بدهکاری و بستانکاری + آماده بورس)</option>
+            <option value="ADVANCED">پیشرفته (بدهکاری و بستانکاری)</option>
+            <option value="BUSINESS">کسب‌وکار / مغازه (عطر شوهاز + انبار + اشتراک شریک)</option>
           </select>
         </div>
         <div class="multi-toggle-row">
@@ -1749,6 +1920,365 @@ textarea {
       </div>
       <div id="report-detail-summary" style="margin-bottom:12px;"></div>
       <div id="report-detail-list" class="tx-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: BOURSE MANUAL TRADE -->
+  <div class="modal-backdrop" id="modal-bourse-trade" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">ثبت معامله بورس یا اختیار معامله</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-bourse-trade" aria-label="بستن">×</button>
+      </div>
+      <form id="form-bourse-trade">
+        <div class="form-group">
+          <label class="field-label" for="bourse-symbol">نام نماد (مثلاً خاور1، یاقوت1، ضخود1012)</label>
+          <input type="text" id="bourse-symbol" class="field-input" required placeholder="نماد را وارد کنید" />
+        </div>
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="bourse-asset-type">نوع دارایی</label>
+            <select id="bourse-asset-type" class="field-select">
+              <option value="STOCK">سهام</option>
+              <option value="FIXED_INCOME">صندوق درآمد ثابت</option>
+              <option value="CALL_OPTION">اختیار خرید (Call)</option>
+              <option value="PUT_OPTION">اختیار فروش (Put)</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="bourse-side">سمت معامله</label>
+            <select id="bourse-side" class="field-select">
+              <option value="BUY">خرید</option>
+              <option value="SELL">فروش</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="bourse-qty">تعداد (سهم یا قرارداد)</label>
+            <input type="text" inputmode="numeric" id="bourse-qty" class="field-input" required placeholder="مثلاً 1000" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="bourse-price">قیمت واحد (ریال)</label>
+            <input type="text" inputmode="numeric" id="bourse-price" class="field-input" required placeholder="ریال" />
+          </div>
+        </div>
+        <div id="bourse-option-fields" style="display:none; background:var(--bg); padding:10px; border-radius:12px; margin-bottom:10px;">
+          <div class="btn-row">
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="bourse-contract-size">ضریب قرارداد</label>
+              <input type="text" inputmode="numeric" id="bourse-contract-size" class="field-input" value="1000" />
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="bourse-strike">قیمت اعمال (ریال)</label>
+              <input type="text" inputmode="numeric" id="bourse-strike" class="field-input" placeholder="اختیاری" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="bourse-underlying">دارایی پایه</label>
+              <input type="text" id="bourse-underlying" class="field-input" placeholder="مثلاً خودرو" />
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="bourse-expiry">تاریخ سررسید</label>
+              <input type="date" id="bourse-expiry" class="field-input" />
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="bourse-date">تاریخ معامله</label>
+          <input type="date" id="bourse-date" class="field-input" required />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="bourse-notes">یادداشت (اختیاری)</label>
+          <input type="text" id="bourse-notes" class="field-input" placeholder="توضیحات..." />
+        </div>
+        <div class="amount-preview" id="bourse-fee-preview" style="margin-bottom:10px;"></div>
+        <div id="bourse-form-error" class="alert-box" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary btn-full">ذخیره معامله</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BOURSE BROKERAGE REPORT IMPORT -->
+  <div class="modal-backdrop" id="modal-bourse-import" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">ورود گزارش سفارشات/معاملات کارگزاری</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-bourse-import" aria-label="بستن">×</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
+        فایل CSV خروجی کارگزاری را انتخاب کنید یا جدول را مستقیم کپی و اینجا بچسبانید. ردیف‌های منقضی‌شده یا حذف‌شده (حجم انجام شده = ۰) به‌طور خودکار فیلتر می‌شوند.
+      </p>
+      <div class="form-group">
+        <input type="file" id="bourse-import-file" accept=".csv,.tsv,.txt" class="field-input" />
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="bourse-import-text">یا متن CSV/جدول را اینجا بچسبانید</label>
+        <textarea id="bourse-import-text" class="field-input" rows="5" placeholder="تاریخ,زمان,سمت سفارش,نماد,حجم,قیمت,حجم انجام شده,وضعیت سفارش"></textarea>
+      </div>
+      <div id="bourse-import-preview" class="success-box" style="display:none;"></div>
+      <div id="bourse-import-error" class="alert-box" style="display:none;"></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="btn-preview-bourse-import">بررسی و فیلتر ردیف‌ها</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-bourse-import" disabled>ثبت معاملات انجام‌شده</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SHOHAZ BUSINESS SALE -->
+  <div class="modal-backdrop" id="modal-biz-sale" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">ثبت فروش (عطر شوهاز / کسب‌وکار)</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-biz-sale" aria-label="بستن">×</button>
+      </div>
+      <form id="form-biz-sale">
+        <div class="multi-toggle-row" style="margin-bottom:10px;">
+          <label for="biz-sale-is-perfume" style="font-weight:700; font-size:13px;">فروش عطر گرمی (فرمول ۶۰٪ اسانس + ۴۰٪ فیکساتور، حداقل ۵ گرم)</label>
+          <input type="checkbox" id="biz-sale-is-perfume" checked style="width:20px; height:20px;" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="biz-sale-product">نام عطر یا محصول</label>
+          <input type="text" id="biz-sale-product" class="field-input" required placeholder="مثلاً باکارات رژ یا ساواج الکسیر" />
+        </div>
+        <div id="biz-perfume-fields">
+          <div class="tier-presets-row">
+            <button type="button" class="mini-pill" data-shohaz-tier="tier-120">رده ۱۲۰ هزار ت</button>
+            <button type="button" class="mini-pill" data-shohaz-tier="tier-150">رده ۱۵۰ هزار ت</button>
+            <button type="button" class="mini-pill" data-shohaz-tier="tier-240">رده ۲۴۰ هزار ت</button>
+            <button type="button" class="mini-pill" data-shohaz-tier="tier-300">رده ۳۰۰ هزار ت</button>
+          </div>
+          <div class="btn-row">
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="biz-sale-grams">وزن فروش (گرم)</label>
+              <input type="text" inputmode="decimal" id="biz-sale-grams" class="field-input" value="5" />
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="biz-sale-price-gram">قیمت هر گرم</label>
+              <input type="text" inputmode="numeric" id="biz-sale-price-gram" class="field-input" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="biz-sale-oil-cost">بهای هر گرم اسانس</label>
+              <input type="text" inputmode="numeric" id="biz-sale-oil-cost" class="field-input" />
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="biz-sale-fix-cost">بهای هر گرم فیکساتور</label>
+              <input type="text" inputmode="numeric" id="biz-sale-fix-cost" class="field-input" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="biz-sale-bottle-cost">هزینه شیشه و بسته‌بندی</label>
+            <input type="text" inputmode="numeric" id="biz-sale-bottle-cost" class="field-input" />
+          </div>
+          <div class="form-group">
+            <select id="biz-sale-oil-item" class="field-select" style="margin-bottom:6px;"></select>
+            <select id="biz-sale-fixative-item" class="field-select" style="margin-bottom:6px;"></select>
+            <select id="biz-sale-bottle-item" class="field-select"></select>
+          </div>
+        </div>
+        <div id="biz-custom-fields" style="display:none;">
+          <div class="btn-row">
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="biz-sale-custom-rev">مبلغ فروش</label>
+              <input type="text" inputmode="numeric" id="biz-sale-custom-rev" class="field-input" />
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label class="field-label" for="biz-sale-custom-cogs">بهای تمام‌شده</label>
+              <input type="text" inputmode="numeric" id="biz-sale-custom-cogs" class="field-input" />
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="biz-sale-payment">روش پرداخت</label>
+            <select id="biz-sale-payment" class="field-select">
+              <option value="POS">کارت‌خوان (POS)</option>
+              <option value="CASH">نقدی (دخل)</option>
+              <option value="CREDIT">نسیه (ثبت در طلب مشتری)</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="biz-sale-discount">تخفیف</label>
+            <input type="text" inputmode="numeric" id="biz-sale-discount" class="field-input" placeholder="۰" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="biz-sale-customer">نام مشتری</label>
+            <input type="text" id="biz-sale-customer" class="field-input" placeholder="الزامی برای نسیه" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="biz-sale-date">تاریخ</label>
+            <input type="date" id="biz-sale-date" class="field-input" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="biz-sale-notes">توضیحات</label>
+          <input type="text" id="biz-sale-notes" class="field-input" placeholder="اختیاری" />
+        </div>
+        <div id="biz-sale-preview" class="success-box" style="font-size:12px;"></div>
+        <div id="biz-sale-error" class="alert-box" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary btn-full">ثبت فروش و کسر خودکار از انبار</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BUSINESS INVENTORY -->
+  <div class="modal-backdrop" id="modal-biz-inventory" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">انبار و موجودی گرمی / شیشه</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-biz-inventory" aria-label="بستن">×</button>
+      </div>
+      <form id="form-biz-inventory" style="background:var(--bg); padding:10px; border-radius:12px; margin-bottom:12px;">
+        <div class="btn-row">
+          <div class="form-group" style="flex:2;">
+            <label class="field-label" for="inv-name">نام اسانس / کالا</label>
+            <input type="text" id="inv-name" class="field-input" required placeholder="مثلاً اسانس اونتوس" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="inv-category">دسته</label>
+            <select id="inv-category" class="field-select">
+              <option value="OIL">اسانس (گرم)</option>
+              <option value="FIXATIVE">فیکساتور (گرم)</option>
+              <option value="BOTTLE">شیشه (عدد)</option>
+              <option value="OTHER">سایر</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="inv-qty">موجودی فعلی</label>
+            <input type="text" inputmode="decimal" id="inv-qty" class="field-input" required placeholder="مثلاً 100" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="inv-cost">بهای هر واحد</label>
+            <input type="text" inputmode="numeric" id="inv-cost" class="field-input" placeholder="خرید عمده" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="inv-low">حد هشدار</label>
+            <input type="text" inputmode="decimal" id="inv-low" class="field-input" value="20" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" style="min-height:38px;">افزودن به انبار</button>
+      </form>
+      <div id="biz-inventory-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: DAILY SHIFT CLOSE (Z-REPORT) -->
+  <div class="modal-backdrop" id="modal-biz-shift" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">بستن صندوق روزانه (<span id="shift-date-label"></span>)</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-biz-shift" aria-label="بستن">×</button>
+      </div>
+      <div class="biz-metrics-grid" style="margin-top:0;">
+        <div class="report-metric">
+          <span>نقدی مورد انتظار دخل</span>
+          <strong id="shift-expected-cash">۰</strong>
+        </div>
+        <div class="report-metric">
+          <span>کارت‌خوان ثبت‌شده امروز</span>
+          <strong id="shift-expected-pos">۰</strong>
+        </div>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        فروش نسیه امروز: <strong id="shift-credit-total">۰</strong>
+      </div>
+      <form id="form-biz-shift">
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="shift-counted-cash">پول نقد شمارش‌شده در دخل</label>
+            <input type="text" inputmode="numeric" id="shift-counted-cash" class="field-input" placeholder="اگر تراز است خالی بگذارید" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="shift-actual-pos">جمع رسید شبانه کارت‌خوان</label>
+            <input type="text" inputmode="numeric" id="shift-actual-pos" class="field-input" placeholder="اگر تراز است خالی بگذارید" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="shift-notes">یادداشت شیفت</label>
+          <input type="text" id="shift-notes" class="field-input" placeholder="توضیح کسری یا اضافی احتمالی..." />
+        </div>
+        <div id="shift-variance-preview" class="amount-preview" style="margin-bottom:8px;"></div>
+        <button type="submit" class="btn btn-primary btn-full">ثبت بستن صندوق امروز</button>
+      </form>
+      <div style="margin-top:14px;">
+        <strong style="font-size:13px;">سوابق بستن صندوق:</strong>
+        <div id="shift-history-list" style="margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ISOLATED PARTNER SHARING -->
+  <div class="modal-backdrop" id="modal-shared-fund" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">اشتراک‌گذاری ایزوله صندوق: <span id="shared-modal-fund-name"></span></h3>
+        <button type="button" class="close-btn" data-close-modal="modal-shared-fund" aria-label="بستن">×</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
+        این صندوق به یک <strong>مخزن خصوصی مجزا</strong> در گیت‌هاب وصل می‌شود تا هیچ اطلاعاتی از صندوق‌های شخصی، مخفی، بورس یا یادداشت‌های شما هرگز در دسترس شریک قرار نگیرد.
+      </p>
+      <form id="form-shared-fund">
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="shared-owner">نام کاربری مالک مخزن</label>
+            <input type="text" id="shared-owner" class="field-input" dir="ltr" required placeholder="ahmadabedi0020-web" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="shared-repo">نام مخزن خصوصی مشترک</label>
+            <input type="text" id="shared-repo" class="field-input" dir="ltr" required placeholder="shohaz-shared-data" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="shared-branch">شاخه (Branch)</label>
+            <input type="text" id="shared-branch" class="field-input" dir="ltr" value="main" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="shared-filepath">نام فایل مشترک</label>
+            <input type="text" id="shared-filepath" class="field-input" dir="ltr" value="shared-fund.json" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="shared-token">توکن دسترسی گیت‌هاب (Fine-Grained PAT فقط برای همین مخزن)</label>
+          <input type="password" id="shared-token" class="field-input" dir="ltr" required placeholder="github_pat_..." />
+        </div>
+        <div class="btn-row">
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="shared-actor">نام شما روی ثبت‌ها</label>
+            <input type="text" id="shared-actor" class="field-input" required placeholder="مثلاً احمد یا نام شریک" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="field-label" for="shared-access-mode">سطح دسترسی انتخابی</label>
+            <select id="shared-access-mode" class="field-select">
+              <option value="READ_WRITE">خواندن و نوشتن (ثبت و مشاهده)</option>
+              <option value="READ_ONLY">فقط خواندن (مشاهده بدون ثبت)</option>
+            </select>
+          </div>
+        </div>
+        <div id="shared-status-msg" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary btn-full" style="margin-bottom:8px;">ذخیره و بررسی امنیت مخزن مشترک</button>
+      </form>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button type="button" class="btn btn-secondary" id="btn-shared-sync-now">همگام‌سازی دوطرفه (ضدتعارض)</button>
+        <button type="button" class="btn btn-secondary" id="btn-shared-pull-only">فقط دریافت آخرین آمار</button>
+      </div>
+      <button type="button" class="btn btn-danger btn-full" id="btn-shared-disconnect" style="min-height:36px; font-size:12px;">قطع اتصال مشترک این صندوق</button>
+      <details style="margin-top:12px; font-size:12px; color:var(--text-muted); background:var(--bg); padding:10px; border-radius:10px;">
+        <summary style="font-weight:700; cursor:pointer; color:var(--text);">راهنمای ساخت دسترسی شریک با گوشی</summary>
+        <ol style="padding-right:18px; margin:8px 0 0; line-height:1.7;">
+          <li>در گیت‌هاب یک مخزن <strong>Private</strong> جدید (مثلاً <code>shohaz-shared-data</code>) بسازید.</li>
+          <li>در بخش <strong>Settings → Developer settings → Fine-grained tokens</strong> یک توکن بسازید و در قسمت Repository access فقط همان مخزن <code>shohaz-shared-data</code> را انتخاب کنید.</li>
+          <li>در <strong>Repository permissions → Contents</strong> برای شریک ناظر گزینه <strong>Read-only</strong> و برای شریک همکار گزینه <strong>Read and write</strong> را انتخاب کنید.</li>
+          <li>نام کاربری، نام مخزن و همان توکن را روی گوشی شریک در همین صفحه وارد کنید.</li>
+        </ol>
+      </details>
     </div>
   </div>
 
@@ -2016,6 +2546,7 @@ const TX_TYPES = {
 const FUND_MODES = {
   SIMPLE: 'SIMPLE',
   ADVANCED: 'ADVANCED',
+  BUSINESS: 'BUSINESS',
 };
 
 const DEBT_DIRECTIONS = {
@@ -2108,12 +2639,17 @@ function validateFund(fund) {
     throw new Error('موجودی اولیه صندوق نمی‌تواند منفی باشد.');
   }
   const mode =
-    fund.mode === FUND_MODES.ADVANCED ? FUND_MODES.ADVANCED : FUND_MODES.SIMPLE;
+    fund.mode === FUND_MODES.BUSINESS
+      ? FUND_MODES.BUSINESS
+      : fund.mode === FUND_MODES.ADVANCED
+      ? FUND_MODES.ADVANCED
+      : FUND_MODES.SIMPLE;
   const nowIso = new Date().toISOString();
   return {
     id: fund.id && typeof fund.id === 'string' ? fund.id : generateId('fund'),
     name,
     openingBalanceRial,
+    color: typeof fund.color === 'string' && fund.color.trim() ? fund.color.trim() : '#0F766E',
     mode,
     isHidden: Boolean(fund.isHidden),
     isDefault: Boolean(fund.isDefault),
@@ -2315,6 +2851,9 @@ function validateTransaction(tx) {
     items: tx.type === TX_TYPES.EXPENSE ? normalizedItems : [],
     notes: String(tx.notes ?? '').trim(),
     linkedDebtId: tx.linkedDebtId || '',
+    linkedSaleId: tx.linkedSaleId || '',
+    businessCategory: tx.businessCategory || '',
+    createdBy: String(tx.createdBy ?? '').trim(),
     idempotencyKey:
       tx.idempotencyKey && typeof tx.idempotencyKey === 'string'
         ? tx.idempotencyKey
@@ -2908,15 +3447,843 @@ function buildIcsReminder(task) {
   return lines.join('\r\n');
 }
 
-// ===== MODULE: backup.js =====
+// ===== MODULE: bourse.js =====
 /**
- * Backup & restore v3: supports v1, v2, and v3 backups with full integrity verification.
- * Includes funds, transactions, debts, notes, and tasks. NEVER exports GitHub token or PIN.
+ * Iranian Stock Market & Options (بورس و اختیار معامله) engine.
+ * - Integer Rial arithmetic (zero float drift on money)
+ * - Exact Tehran Stock Exchange / FaraBourse fee schedules (Stock, Fixed-Income ETF, Options)
+ * - Brokerage Order/Trade report CSV/TSV parser filtering out unfilled (حجم انجام شده = 0) rows
+ * - Weighted Average Cost (میانگین موزون) Realized & Unrealized P&L + Options contractSize=1000 lifecycle
  */
 
 
+const BOURSE_ASSET_TYPES = {
+  STOCK: 'STOCK',
+  FIXED_INCOME: 'FIXED_INCOME',
+  CALL_OPTION: 'CALL_OPTION',
+  PUT_OPTION: 'PUT_OPTION',
+};
+
+const BOURSE_SIDES = {
+  BUY: 'BUY',
+  SELL: 'SELL',
+};
+
+const OPTION_STATUSES = {
+  OPEN: 'OPEN',
+  CLOSED: 'CLOSED',
+  EXERCISED: 'EXERCISED',
+  EXPIRED: 'EXPIRED',
+};
+
+const BOURSE_FEE_RATES = {
+  [BOURSE_ASSET_TYPES.STOCK]: { buy: 0.003712, sell: 0.0088 },
+  [BOURSE_ASSET_TYPES.FIXED_INCOME]: { buy: 0.000375, sell: 0.000375 },
+  [BOURSE_ASSET_TYPES.CALL_OPTION]: { buy: 0.00103, sell: 0.00103 },
+  [BOURSE_ASSET_TYPES.PUT_OPTION]: { buy: 0.00103, sell: 0.00103 },
+};
+
+const KNOWN_FIXED_INCOME_PREFIXES = [
+  'یاقوت',
+  'کمند',
+  'کیان',
+  'آگاس',
+  'لبخند',
+  'کارا',
+  'فیروزا',
+  'اعتماد',
+  'افران',
+  'همای',
+  'توسکا',
+  'ماهور',
+  'صایند',
+  'ساحل',
+  'دارا',
+];
+
+function isOptionAsset(assetType) {
+  return (
+    assetType === BOURSE_ASSET_TYPES.CALL_OPTION ||
+    assetType === BOURSE_ASSET_TYPES.PUT_OPTION
+  );
+}
+
+function inferAssetTypeFromSymbol(rawSymbol) {
+  const sym = String(rawSymbol ?? '').trim().replace(/\s+/g, '');
+  if (!sym) return BOURSE_ASSET_TYPES.STOCK;
+  if (sym.startsWith('ض') && /\d{3,}/.test(toEnglishDigits(sym))) {
+    return BOURSE_ASSET_TYPES.CALL_OPTION;
+  }
+  if (sym.startsWith('ط') && /\d{3,}/.test(toEnglishDigits(sym))) {
+    return BOURSE_ASSET_TYPES.PUT_OPTION;
+  }
+  for (const prefix of KNOWN_FIXED_INCOME_PREFIXES) {
+    if (sym.startsWith(prefix)) return BOURSE_ASSET_TYPES.FIXED_INCOME;
+  }
+  return BOURSE_ASSET_TYPES.STOCK;
+}
+
+function computeTradeFeeRial(
+  assetType,
+  side,
+  quantity,
+  priceRial,
+  contractSize = 1
+) {
+  const rates = BOURSE_FEE_RATES[assetType] || BOURSE_FEE_RATES[BOURSE_ASSET_TYPES.STOCK];
+  const rate = side === BOURSE_SIDES.SELL ? rates.sell : rates.buy;
+  const mult = isOptionAsset(assetType) ? contractSize : 1;
+  const grossRial = quantity * priceRial * mult;
+  return Math.round(grossRial * rate);
+}
+
+function validateBourseTrade(raw) {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('ساختار معامله بورس نامعتبر است.');
+  }
+  const symbol = String(raw.symbol ?? '').trim();
+  if (!symbol) throw new Error('نام نماد الزامی است.');
+
+  const assetType = Object.values(BOURSE_ASSET_TYPES).includes(raw.assetType)
+    ? raw.assetType
+    : inferAssetTypeFromSymbol(symbol);
+
+  const side = raw.side === BOURSE_SIDES.SELL ? BOURSE_SIDES.SELL : BOURSE_SIDES.BUY;
+  const quantity = Math.round(Number(raw.quantity));
+  const priceRial = Math.round(Number(raw.priceRial));
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    throw new Error('تعداد (حجم انجام‌شده) باید عدد صحیح مثبت باشد.');
+  }
+  if (!Number.isSafeInteger(priceRial) || priceRial <= 0) {
+    throw new Error('قیمت معامله (ریال) باید عدد صحیح مثبت باشد.');
+  }
+  if (!isValidIsoDate(raw.date)) {
+    throw new Error('تاریخ معامله نامعتبر است.');
+  }
+
+  const contractSize = isOptionAsset(assetType)
+    ? Math.max(1, Math.round(Number(raw.contractSize) || 1000))
+    : 1;
+
+  const grossRial = quantity * priceRial * contractSize;
+  const feeRial =
+    raw.feeRial !== undefined && raw.feeRial !== null && raw.feeRial !== ''
+      ? Math.max(0, Math.round(Number(raw.feeRial)))
+      : computeTradeFeeRial(assetType, side, quantity, priceRial, contractSize);
+
+  const optionStatus = isOptionAsset(assetType)
+    ? Object.values(OPTION_STATUSES).includes(raw.optionStatus)
+      ? raw.optionStatus
+      : OPTION_STATUSES.OPEN
+    : '';
+
+  const strikePriceRial = isOptionAsset(assetType)
+    ? Math.max(0, Math.round(Number(raw.strikePriceRial) || 0))
+    : 0;
+
+  const expiryDate =
+    isOptionAsset(assetType) && raw.expiryDate && isValidIsoDate(raw.expiryDate)
+      ? raw.expiryDate
+      : '';
+
+  const now = new Date().toISOString();
+  return {
+    id: raw.id && typeof raw.id === 'string' ? raw.id : generateId('trd'),
+    symbol,
+    assetType,
+    side,
+    date: raw.date,
+    time: String(raw.time ?? '').trim(),
+    quantity,
+    priceRial,
+    contractSize,
+    grossRial,
+    feeRial,
+    underlyingSymbol: isOptionAsset(assetType) ? String(raw.underlyingSymbol ?? '').trim() : '',
+    strikePriceRial,
+    expiryDate,
+    optionStatus,
+    notes: String(raw.notes ?? '').trim(),
+    source: String(raw.source ?? 'MANUAL').trim(),
+    createdAt: raw.createdAt && typeof raw.createdAt === 'string' ? raw.createdAt : now,
+    updatedAt: now,
+  };
+}
+
+function parseCleanInt(raw) {
+  const s = toEnglishDigits(String(raw ?? ''))
+    .replace(/[,٬\s]/g, '')
+    .trim();
+  if (!s || !/^-?\d+(\.\d+)?$/.test(s)) return NaN;
+  return Math.round(Number(s));
+}
+
+function parseBrokerDateToIso(raw) {
+  const s = toEnglishDigits(String(raw ?? '')).trim();
+  if (isValidIsoDate(s)) return s;
+  const m = s.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y >= 1300 && y <= 1500) {
+    try {
+      return jalaliToIso(y, mo, d);
+    } catch {
+      return null;
+    }
+  }
+  const iso = `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  return isValidIsoDate(iso) ? iso : null;
+}
+
+function splitDelimitedLine(line, delimiter) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+/**
+ * Parses raw Iranian brokerage CSV/TSV export (such as "گزارش سفارشات" or "گزارش معاملات").
+ * Strictly ignores rows with filled quantity = 0 (expired, cancelled, deleted, or pending).
+ */
+function parseBrokerageReport(rawText) {
+  const text = String(rawText ?? '').replace(/^\uFEFF/, '').trim();
+  if (!text) {
+    return { trades: [], skippedUnfilled: 0, skippedInvalid: 0, totalRows: 0 };
+  }
+
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length < 2) {
+    throw new Error('فایل یا متن واردشده باید شامل سطر عنوان ستون‌ها و حداقل یک ردیف معامله باشد.');
+  }
+
+  const headerLine = lines[0];
+  const tabCount = (headerLine.match(/\t/g) || []).length;
+  const semiCount = (headerLine.match(/;/g) || []).length;
+  const commaCount = (headerLine.match(/,/g) || []).length;
+  const delimiter =
+    tabCount >= semiCount && tabCount >= commaCount && tabCount > 0
+      ? '\t'
+      : semiCount >= commaCount && semiCount > 0
+      ? ';'
+      : ',';
+
+  const headers = splitDelimitedLine(headerLine, delimiter).map((h) =>
+    h.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim()
+  );
+
+  const findCol = (candidates) =>
+    headers.findIndex((h) => candidates.some((c) => h === c || h.includes(c)));
+
+  const idxDate = findCol(['تاریخ']);
+  const idxTime = findCol(['زمان', 'ساعت']);
+  const idxSide = findCol(['سمت سفارش', 'سمت', 'نوع معامله', 'خرید/فروش']);
+  const idxSymbol = findCol(['نماد']);
+  const idxFilledQty = findCol(['حجم انجام شده', 'حجم معامله', 'تعداد انجام شده']);
+  const idxOrderQty = findCol(['حجم', 'تعداد']);
+  const idxPrice = findCol(['قیمت', 'نرخ']);
+  const idxStatus = findCol(['وضعیت سفارش', 'وضعیت']);
+
+  if (idxSymbol < 0 || idxSide < 0 || idxPrice < 0 || idxDate < 0) {
+    throw new Error(
+      'ستون‌های اصلی کارگزاری (تاریخ، سمت سفارش، نماد، قیمت) در سطر اول پیدا نشد.'
+    );
+  }
+
+  const trades = [];
+  let skippedUnfilled = 0;
+  let skippedInvalid = 0;
+
+  for (let i = 1; i < lines.length; i += 1) {
+    const cols = splitDelimitedLine(lines[i], delimiter);
+    const symbol = (cols[idxSymbol] || '').trim();
+    const sideRaw = (cols[idxSide] || '').replace(/ي/g, 'ی').trim();
+    const statusRaw = idxStatus >= 0 ? (cols[idxStatus] || '').replace(/ي/g, 'ی').trim() : '';
+
+    const filledQty =
+      idxFilledQty >= 0
+        ? parseCleanInt(cols[idxFilledQty])
+        : idxOrderQty >= 0
+        ? parseCleanInt(cols[idxOrderQty])
+        : NaN;
+
+    const priceRial = parseCleanInt(cols[idxPrice]);
+    const isoDate = parseBrokerDateToIso(cols[idxDate]);
+
+    // Strictly skip unfilled / expired / deleted rows
+    if (
+      filledQty === 0 ||
+      statusRaw.includes('منقضی') ||
+      statusRaw.includes('حذف') ||
+      statusRaw.includes('لغو')
+    ) {
+      if (!Number.isFinite(filledQty) || filledQty <= 0) {
+        skippedUnfilled += 1;
+        continue;
+      }
+    }
+
+    if (!symbol || !isoDate || !Number.isSafeInteger(filledQty) || filledQty <= 0 || !Number.isSafeInteger(priceRial) || priceRial <= 0) {
+      skippedInvalid += 1;
+      continue;
+    }
+
+    const side = sideRaw.includes('فروش')
+      ? BOURSE_SIDES.SELL
+      : sideRaw.includes('خرید')
+      ? BOURSE_SIDES.BUY
+      : null;
+
+    if (!side) {
+      skippedInvalid += 1;
+      continue;
+    }
+
+    const assetType = inferAssetTypeFromSymbol(symbol);
+    trades.push(
+      validateBourseTrade({
+        symbol,
+        assetType,
+        side,
+        date: isoDate,
+        time: idxTime >= 0 ? cols[idxTime] || '' : '',
+        quantity: filledQty,
+        priceRial,
+        notes: statusRaw ? `ورود از کارگزاری (${statusRaw})` : 'ورود از کارگزاری',
+        source: 'BROKER_IMPORT',
+      })
+    );
+  }
+
+  return {
+    trades,
+    skippedUnfilled,
+    skippedInvalid,
+    totalRows: lines.length - 1,
+  };
+}
+
+/**
+ * Computes Weighted Average Cost portfolio, Realized P&L, Unrealized P&L, and Options summary.
+ * marketPricesMap: { [symbol]: lastPriceRial }
+ */
+function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
+  const ordered = [...trades].sort((a, b) => {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    if ((a.time || '') !== (b.time || '')) return (a.time || '').localeCompare(b.time || '');
+    return (a.createdAt || '').localeCompare(b.createdAt || '');
+  });
+
+  const positionsMap = new Map();
+  let totalRealizedPnlRial = 0;
+  let totalFeesRial = 0;
+
+  for (const t of ordered) {
+    totalFeesRial += t.feeRial || 0;
+    let pos = positionsMap.get(t.symbol);
+    if (!pos) {
+      pos = {
+        symbol: t.symbol,
+        assetType: t.assetType,
+        contractSize: t.contractSize || 1,
+        openQuantity: 0,
+        totalCostBasisRial: 0,
+        avgCostPerUnitRial: 0,
+        realizedPnlRial: 0,
+        feesRial: 0,
+        tradeCount: 0,
+        underlyingSymbol: t.underlyingSymbol || '',
+        strikePriceRial: t.strikePriceRial || 0,
+        expiryDate: t.expiryDate || '',
+        optionStatus: t.optionStatus || '',
+      };
+      positionsMap.set(t.symbol, pos);
+    }
+
+    pos.tradeCount += 1;
+    pos.feesRial += t.feeRial || 0;
+    if (t.expiryDate) pos.expiryDate = t.expiryDate;
+    if (t.strikePriceRial) pos.strikePriceRial = t.strikePriceRial;
+    if (t.underlyingSymbol) pos.underlyingSymbol = t.underlyingSymbol;
+    if (t.optionStatus) pos.optionStatus = t.optionStatus;
+
+    const mult = isOptionAsset(pos.assetType) ? pos.contractSize : 1;
+
+    if (t.side === BOURSE_SIDES.BUY) {
+      const totalBuyCostRial = t.quantity * t.priceRial * mult + (t.feeRial || 0);
+      pos.openQuantity += t.quantity;
+      pos.totalCostBasisRial += totalBuyCostRial;
+      pos.avgCostPerUnitRial =
+        pos.openQuantity > 0
+          ? Math.round(pos.totalCostBasisRial / (pos.openQuantity * mult))
+          : 0;
+    } else {
+      // SELL: realize P&L against weighted average cost
+      const netProceedsRial = t.quantity * t.priceRial * mult - (t.feeRial || 0);
+      const qtyClosed = Math.min(t.quantity, Math.max(0, pos.openQuantity));
+      let costOfSoldRial = 0;
+      if (qtyClosed > 0 && pos.openQuantity > 0) {
+        costOfSoldRial = Math.round((pos.totalCostBasisRial * qtyClosed) / pos.openQuantity);
+      }
+      const realized = netProceedsRial - costOfSoldRial;
+      pos.realizedPnlRial += realized;
+      totalRealizedPnlRial += realized;
+
+      pos.openQuantity = Math.max(0, pos.openQuantity - qtyClosed);
+      pos.totalCostBasisRial = Math.max(0, pos.totalCostBasisRial - costOfSoldRial);
+      pos.avgCostPerUnitRial =
+        pos.openQuantity > 0
+          ? Math.round(pos.totalCostBasisRial / (pos.openQuantity * mult))
+          : 0;
+      if (isOptionAsset(pos.assetType) && pos.openQuantity === 0 && pos.optionStatus === OPTION_STATUSES.OPEN) {
+        pos.optionStatus = OPTION_STATUSES.CLOSED;
+      }
+    }
+  }
+
+  let totalMarketValueRial = 0;
+  let totalCostBasisRial = 0;
+  let totalUnrealizedPnlRial = 0;
+  const positions = [];
+
+  for (const pos of positionsMap.values()) {
+    const mult = isOptionAsset(pos.assetType) ? pos.contractSize : 1;
+    // If an open option is explicitly marked EXPIRED, its residual value is 0 (realized loss = -costBasis)
+    if (
+      isOptionAsset(pos.assetType) &&
+      pos.optionStatus === OPTION_STATUSES.EXPIRED &&
+      pos.openQuantity > 0
+    ) {
+      pos.realizedPnlRial -= pos.totalCostBasisRial;
+      totalRealizedPnlRial -= pos.totalCostBasisRial;
+      pos.openQuantity = 0;
+      pos.totalCostBasisRial = 0;
+      pos.avgCostPerUnitRial = 0;
+    }
+
+    const lastPriceRial = Number.isSafeInteger(marketPricesMap[pos.symbol])
+      ? marketPricesMap[pos.symbol]
+      : pos.avgCostPerUnitRial;
+
+    const marketValueRial =
+      pos.openQuantity > 0 ? pos.openQuantity * lastPriceRial * mult : 0;
+    const estExitFeeRial =
+      pos.openQuantity > 0
+        ? computeTradeFeeRial(pos.assetType, BOURSE_SIDES.SELL, pos.openQuantity, lastPriceRial, mult)
+        : 0;
+    const unrealizedPnlRial =
+      pos.openQuantity > 0
+        ? marketValueRial - estExitFeeRial - pos.totalCostBasisRial
+        : 0;
+
+    totalMarketValueRial += marketValueRial;
+    totalCostBasisRial += pos.totalCostBasisRial;
+    totalUnrealizedPnlRial += unrealizedPnlRial;
+
+    positions.push({
+      ...pos,
+      lastPriceRial,
+      marketValueRial,
+      unrealizedPnlRial,
+    });
+  }
+
+  positions.sort((a, b) => {
+    if ((b.openQuantity > 0) !== (a.openQuantity > 0)) return b.openQuantity > 0 ? 1 : -1;
+    return b.marketValueRial - a.marketValueRial;
+  });
+
+  return {
+    positions,
+    openPositionCount: positions.filter((p) => p.openQuantity > 0).length,
+    totalMarketValueRial,
+    totalCostBasisRial,
+    totalRealizedPnlRial,
+    totalUnrealizedPnlRial,
+    totalNetPnlRial: totalRealizedPnlRial + totalUnrealizedPnlRial,
+    totalFeesRial,
+    tradeCount: ordered.length,
+  };
+}
+
+// ===== MODULE: business.js =====
+/**
+ * Shohaz Perfume & Retail Business Accounting module (کسب‌وکار / عطر شوهاز).
+ * - Gram-based Extrait de Parfum unit economics: 60% pure oil + 40% fixative, minimum 5g
+ * - Real COGS (بهای تمام‌شده) vs Gross Revenue vs Net Operating Profit vs Partner Drawings
+ * - Automatic inventory depletion (grams of oil/fixative + bottle count)
+ * - Daily Shift Close / Z-Report (تطبیق دخل نقدی و کارت‌خوان)
+ */
+
+
+const PAYMENT_METHODS = {
+  CASH: 'CASH',
+  POS: 'POS',
+  CREDIT: 'CREDIT',
+};
+
+const INVENTORY_CATEGORIES = {
+  OIL: 'OIL',
+  FIXATIVE: 'FIXATIVE',
+  BOTTLE: 'BOTTLE',
+  OTHER: 'OTHER',
+};
+
+const BUSINESS_EXPENSE_CATEGORIES = {
+  OPERATING: 'OPERATING',
+  INVENTORY_PURCHASE: 'INVENTORY_PURCHASE',
+  PARTNER_DRAWING: 'PARTNER_DRAWING',
+};
+
+const SHOHAZ_EXTRAIT_OIL_RATIO = 0.6;
+const SHOHAZ_EXTRAIT_FIXATIVE_RATIO = 0.4;
+const SHOHAZ_MIN_GRAMS = 5;
+
+/**
+ * Default Shohaz price tiers (stored in integer Rial per gram; 1 Toman = 10 Rial).
+ */
+const DEFAULT_SHOHAZ_TIERS = [
+  { id: 'tier-120', label: 'رده ۱۲۰ هزار تومانی', sellPerGramRial: 1200000, oilCostPerGramRial: 480000 },
+  { id: 'tier-150', label: 'رده ۱۵۰ هزار تومانی', sellPerGramRial: 1500000, oilCostPerGramRial: 600000 },
+  { id: 'tier-240', label: 'رده ۲۴۰ هزار تومانی', sellPerGramRial: 2400000, oilCostPerGramRial: 960000 },
+  { id: 'tier-300', label: 'رده ۳۰۰ هزار تومانی', sellPerGramRial: 3000000, oilCostPerGramRial: 1150000 },
+];
+
+function computePerfumeSaleEconomics({
+  grams = 0,
+  pricePerGramRial = 0,
+  oilCostPerGramRial = 0,
+  fixativeCostPerGramRial = 0,
+  bottleCostRial = 0,
+  discountRial = 0,
+  isPerfumeFormula = true,
+  customRevenueRial = 0,
+  customCogsRial = 0,
+}) {
+  if (!isPerfumeFormula) {
+    const grossRevenueRial = Math.max(0, Math.round(customRevenueRial) - Math.max(0, Math.round(discountRial)));
+    const cogsRial = Math.max(0, Math.round(customCogsRial));
+    const grossProfitRial = grossRevenueRial - cogsRial;
+    const marginPercent = grossRevenueRial > 0 ? Math.round((grossProfitRial / grossRevenueRial) * 100) : 0;
+    return {
+      oilGrams: 0,
+      fixativeGrams: 0,
+      grossRevenueRial,
+      cogsRial,
+      grossProfitRial,
+      marginPercent,
+    };
+  }
+
+  const g = Number(grams);
+  if (!Number.isFinite(g) || g <= 0) {
+    throw new Error('مقدار گرم فروش باید عدد مثبت باشد.');
+  }
+  const oilGrams = Number((g * SHOHAZ_EXTRAIT_OIL_RATIO).toFixed(2));
+  const fixativeGrams = Number((g * SHOHAZ_EXTRAIT_FIXATIVE_RATIO).toFixed(2));
+  const rawRevenueRial = Math.round(g * pricePerGramRial);
+  const cleanDiscount = Math.max(0, Math.round(discountRial || 0));
+  const grossRevenueRial = Math.max(0, rawRevenueRial - cleanDiscount);
+
+  const oilCostRial = Math.round(oilGrams * (oilCostPerGramRial || 0));
+  const fixativeCostRial = Math.round(fixativeGrams * (fixativeCostPerGramRial || 0));
+  const cogsRial = oilCostRial + fixativeCostRial + Math.max(0, Math.round(bottleCostRial || 0));
+  const grossProfitRial = grossRevenueRial - cogsRial;
+  const marginPercent = grossRevenueRial > 0 ? Math.round((grossProfitRial / grossRevenueRial) * 100) : 0;
+
+  return {
+    oilGrams,
+    fixativeGrams,
+    grossRevenueRial,
+    cogsRial,
+    grossProfitRial,
+    marginPercent,
+  };
+}
+
+function validateInventoryItem(raw) {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('ساختار کالای انبار نامعتبر است.');
+  }
+  const name = String(raw.name ?? '').trim();
+  if (!name) throw new Error('نام کالا/اسانس الزامی است.');
+  const fundId = String(raw.fundId ?? '').trim();
+  if (!fundId) throw new Error('صندوق مرتبط با کالا مشخص نشده است.');
+
+  const category = Object.values(INVENTORY_CATEGORIES).includes(raw.category)
+    ? raw.category
+    : INVENTORY_CATEGORIES.OIL;
+
+  const unit =
+    raw.unit ||
+    (category === INVENTORY_CATEGORIES.OIL || category === INVENTORY_CATEGORIES.FIXATIVE
+      ? 'گرم'
+      : 'عدد');
+
+  const quantity = Number(Number(raw.quantity ?? 0).toFixed(2));
+  if (!Number.isFinite(quantity) || quantity < 0) {
+    throw new Error('موجودی کالا نمی‌تواند منفی باشد.');
+  }
+
+  const unitCostRial = Math.max(0, Math.round(Number(raw.unitCostRial) || 0));
+  const sellPriceRial = Math.max(0, Math.round(Number(raw.sellPriceRial) || 0));
+  const lowStockThreshold = Math.max(0, Number(Number(raw.lowStockThreshold ?? 20).toFixed(2)));
+
+  const now = new Date().toISOString();
+  return {
+    id: raw.id && typeof raw.id === 'string' ? raw.id : generateId('inv'),
+    fundId,
+    name,
+    category,
+    unit,
+    quantity,
+    unitCostRial,
+    sellPriceRial,
+    lowStockThreshold,
+    updatedBy: String(raw.updatedBy ?? '').trim(),
+    createdAt: raw.createdAt && typeof raw.createdAt === 'string' ? raw.createdAt : now,
+    updatedAt: raw.updatedAt && typeof raw.updatedAt === 'string' ? raw.updatedAt : now,
+  };
+}
+
+function validateBusinessSale(raw) {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('ساختار فاکتور فروش نامعتبر است.');
+  }
+  const fundId = String(raw.fundId ?? '').trim();
+  if (!fundId) throw new Error('صندوق فروش مشخص نشده است.');
+
+  const productName = String(raw.productName ?? '').trim();
+  if (!productName) throw new Error('نام محصول یا عطر الزامی است.');
+
+  const date = raw.date && isValidIsoDate(raw.date) ? raw.date : getTodayIso();
+  const paymentMethod = Object.values(PAYMENT_METHODS).includes(raw.paymentMethod)
+    ? raw.paymentMethod
+    : PAYMENT_METHODS.POS;
+
+  const isPerfumeFormula = raw.isPerfumeFormula !== false;
+  const grams = isPerfumeFormula ? Number(Number(raw.grams || 0).toFixed(2)) : 0;
+  if (isPerfumeFormula && (!Number.isFinite(grams) || grams < SHOHAZ_MIN_GRAMS)) {
+    throw new Error(`حداقل وزن فروش عطر شوهاز ${SHOHAZ_MIN_GRAMS} گرم است.`);
+  }
+
+  const economics = computePerfumeSaleEconomics({
+    grams,
+    pricePerGramRial: Number(raw.pricePerGramRial || 0),
+    oilCostPerGramRial: Number(raw.oilCostPerGramRial || 0),
+    fixativeCostPerGramRial: Number(raw.fixativeCostPerGramRial || 0),
+    bottleCostRial: Number(raw.bottleCostRial || 0),
+    discountRial: Number(raw.discountRial || 0),
+    isPerfumeFormula,
+    customRevenueRial: Number(raw.revenueRial || 0),
+    customCogsRial: Number(raw.cogsRial || 0),
+  });
+
+  if (economics.grossRevenueRial <= 0) {
+    throw new Error('مبلغ نهایی فروش باید بزرگ‌تر از صفر باشد.');
+  }
+
+  const now = new Date().toISOString();
+  return {
+    id: raw.id && typeof raw.id === 'string' ? raw.id : generateId('sale'),
+    fundId,
+    date,
+    productName,
+    customerName: String(raw.customerName ?? '').trim(),
+    paymentMethod,
+    isPerfumeFormula,
+    grams,
+    oilGrams: economics.oilGrams,
+    fixativeGrams: economics.fixativeGrams,
+    pricePerGramRial: Math.max(0, Math.round(Number(raw.pricePerGramRial || 0))),
+    oilCostPerGramRial: Math.max(0, Math.round(Number(raw.oilCostPerGramRial || 0))),
+    fixativeCostPerGramRial: Math.max(0, Math.round(Number(raw.fixativeCostPerGramRial || 0))),
+    bottleCostRial: Math.max(0, Math.round(Number(raw.bottleCostRial || 0))),
+    discountRial: Math.max(0, Math.round(Number(raw.discountRial || 0))),
+    revenueRial: economics.grossRevenueRial,
+    cogsRial: economics.cogsRial,
+    grossProfitRial: economics.grossProfitRial,
+    marginPercent: economics.marginPercent,
+    oilItemId: String(raw.oilItemId ?? '').trim(),
+    fixativeItemId: String(raw.fixativeItemId ?? '').trim(),
+    bottleItemId: String(raw.bottleItemId ?? '').trim(),
+    linkedTxId: String(raw.linkedTxId ?? '').trim(),
+    linkedDebtId: String(raw.linkedDebtId ?? '').trim(),
+    notes: String(raw.notes ?? '').trim(),
+    createdBy: String(raw.createdBy ?? '').trim(),
+    createdAt: raw.createdAt && typeof raw.createdAt === 'string' ? raw.createdAt : now,
+    updatedAt: raw.updatedAt && typeof raw.updatedAt === 'string' ? raw.updatedAt : now,
+  };
+}
+
+function validateShiftClose(raw) {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error('ساختار بستن صندوق روزانه نامعتبر است.');
+  }
+  const fundId = String(raw.fundId ?? '').trim();
+  if (!fundId) throw new Error('صندوق مشخص نشده است.');
+  const date = raw.date && isValidIsoDate(raw.date) ? raw.date : getTodayIso();
+  const expectedCashRial = Math.round(Number(raw.expectedCashRial) || 0);
+  const countedCashRial = Math.round(Number(raw.countedCashRial) || 0);
+  const expectedPosRial = Math.round(Number(raw.expectedPosRial) || 0);
+  const actualPosRial = Math.round(Number(raw.actualPosRial) || 0);
+
+  const now = new Date().toISOString();
+  return {
+    id: raw.id && typeof raw.id === 'string' ? raw.id : generateId('zrep'),
+    fundId,
+    date,
+    expectedCashRial,
+    countedCashRial,
+    cashVarianceRial: countedCashRial - expectedCashRial,
+    expectedPosRial,
+    actualPosRial,
+    posVarianceRial: actualPosRial - expectedPosRial,
+    notes: String(raw.notes ?? '').trim(),
+    createdBy: String(raw.createdBy ?? '').trim(),
+    createdAt: raw.createdAt && typeof raw.createdAt === 'string' ? raw.createdAt : now,
+    updatedAt: raw.updatedAt && typeof raw.updatedAt === 'string' ? raw.updatedAt : now,
+  };
+}
+
+function computeDailyShiftCloseExpected(sales = [], transactions = [], fundId, isoDate = getTodayIso()) {
+  let expectedCashRial = 0;
+  let expectedPosRial = 0;
+  let creditSalesRial = 0;
+  let dayRevenueRial = 0;
+  let dayGrossProfitRial = 0;
+  let saleCount = 0;
+
+  for (const s of sales) {
+    if (s.fundId !== fundId || s.date !== isoDate) continue;
+    saleCount += 1;
+    dayRevenueRial += s.revenueRial || 0;
+    dayGrossProfitRial += s.grossProfitRial || 0;
+    if (s.paymentMethod === PAYMENT_METHODS.CASH) expectedCashRial += s.revenueRial || 0;
+    else if (s.paymentMethod === PAYMENT_METHODS.POS) expectedPosRial += s.revenueRial || 0;
+    else if (s.paymentMethod === PAYMENT_METHODS.CREDIT) creditSalesRial += s.revenueRial || 0;
+  }
+
+  let dayCashExpensesRial = 0;
+  for (const tx of transactions) {
+    if (tx.fundId !== fundId || tx.date !== isoDate) continue;
+    if (tx.type === TX_TYPES.EXPENSE) {
+      dayCashExpensesRial += tx.amountRial || 0;
+    }
+  }
+
+  return {
+    date: isoDate,
+    saleCount,
+    dayRevenueRial,
+    dayGrossProfitRial,
+    expectedCashRial: expectedCashRial - dayCashExpensesRial,
+    expectedPosRial,
+    creditSalesRial,
+    dayCashExpensesRial,
+  };
+}
+
+function computeBusinessSummary(sales = [], transactions = [], inventory = [], fundId) {
+  let totalRevenueRial = 0;
+  let totalCogsRial = 0;
+  let grossProfitRial = 0;
+  let cashSalesRial = 0;
+  let posSalesRial = 0;
+  let creditSalesRial = 0;
+  let totalGramsSold = 0;
+  let saleCount = 0;
+
+  for (const s of sales) {
+    if (s.fundId !== fundId) continue;
+    saleCount += 1;
+    totalRevenueRial += s.revenueRial || 0;
+    totalCogsRial += s.cogsRial || 0;
+    grossProfitRial += s.grossProfitRial || 0;
+    totalGramsSold += Number(s.grams || 0);
+    if (s.paymentMethod === PAYMENT_METHODS.CASH) cashSalesRial += s.revenueRial || 0;
+    else if (s.paymentMethod === PAYMENT_METHODS.POS) posSalesRial += s.revenueRial || 0;
+    else if (s.paymentMethod === PAYMENT_METHODS.CREDIT) creditSalesRial += s.revenueRial || 0;
+  }
+
+  let operatingExpensesRial = 0;
+  let inventoryPurchasesRial = 0;
+  let partnerDrawingsRial = 0;
+
+  for (const tx of transactions) {
+    if (tx.fundId !== fundId || tx.type !== TX_TYPES.EXPENSE) continue;
+    if (tx.businessCategory === BUSINESS_EXPENSE_CATEGORIES.PARTNER_DRAWING) {
+      partnerDrawingsRial += tx.amountRial || 0;
+    } else if (tx.businessCategory === BUSINESS_EXPENSE_CATEGORIES.INVENTORY_PURCHASE) {
+      inventoryPurchasesRial += tx.amountRial || 0;
+    } else {
+      operatingExpensesRial += tx.amountRial || 0;
+    }
+  }
+
+  const fundInventory = inventory.filter((i) => i.fundId === fundId);
+  const lowStockItems = fundInventory.filter((i) => i.quantity <= i.lowStockThreshold);
+  const inventoryValueRial = fundInventory.reduce(
+    (sum, i) => sum + Math.round((i.quantity || 0) * (i.unitCostRial || 0)),
+    0
+  );
+
+  const netOperatingProfitRial = grossProfitRial - operatingExpensesRial;
+
+  return {
+    saleCount,
+    totalGramsSold: Number(totalGramsSold.toFixed(2)),
+    totalRevenueRial,
+    totalCogsRial,
+    grossProfitRial,
+    operatingExpensesRial,
+    inventoryPurchasesRial,
+    partnerDrawingsRial,
+    netOperatingProfitRial,
+    cashSalesRial,
+    posSalesRial,
+    creditSalesRial,
+    inventoryCount: fundInventory.length,
+    lowStockCount: lowStockItems.length,
+    inventoryValueRial,
+  };
+}
+
+// ===== MODULE: backup.js =====
+/**
+ * Backup & restore v4: supports v1, v2, v3, and v4 backups with full integrity verification.
+ * Includes funds, transactions, debts, notes, tasks, bourseTrades, boursePrices, businessSales, inventory, shiftCloses.
+ * NEVER exports GitHub tokens, shared repo tokens, or PIN hashes.
+ */
+
+
+
+
 const BACKUP_APP_ID = 'hesabdar-personal-pwa';
-const BACKUP_SCHEMA_VERSION = 3;
+const BACKUP_SCHEMA_VERSION = 4;
 
 function fnv1aHex(str) {
   let hash = 0x811c9dc5;
@@ -2966,13 +4333,37 @@ function computeIntegrityDigestV3(settings, funds, transactions, debts, notes, t
   return fnv1aHex(canonical);
 }
 
+function computeIntegrityDigestV4(
+  settings,
+  funds,
+  transactions,
+  debts,
+  notes,
+  tasks,
+  bourseTrades = [],
+  businessSales = [],
+  inventory = [],
+  shiftCloses = []
+) {
+  const baseDigest = computeIntegrityDigestV3(settings, funds, transactions, debts, notes, tasks);
+  const v4Ext = JSON.stringify({
+    baseDigest,
+    bourseCount: bourseTrades.length,
+    salesCount: businessSales.length,
+    inventoryCount: inventory.length,
+    shiftCount: shiftCloses.length,
+  });
+  return fnv1aHex(v4Ext);
+}
+
 function createBackupPayload(
   settings,
   funds,
   transactions,
   debts = [],
   notes = [],
-  tasks = []
+  tasks = [],
+  extras = {}
 ) {
   const cleanFunds =
     Array.isArray(funds) && funds.length > 0
@@ -2999,17 +4390,27 @@ function createBackupPayload(
   const cleanDebts = (debts || []).map((d) => validateDebt(d));
   const cleanNotes = (notes || []).map((n) => validateNote(n));
   const cleanTasks = (tasks || []).map((tk) => validateTask(tk));
+  const cleanBourseTrades = (extras.bourseTrades || []).map((tr) => validateBourseTrade(tr));
+  const cleanBoursePrices =
+    extras.boursePrices && typeof extras.boursePrices === 'object' ? { ...extras.boursePrices } : {};
+  const cleanSales = (extras.businessSales || []).map((s) => validateBusinessSale(s));
+  const cleanInventory = (extras.inventory || []).map((i) => validateInventoryItem(i));
+  const cleanShiftCloses = (extras.shiftCloses || []).map((z) => validateShiftClose(z));
 
   const summary = computeSummaryForScope(cleanFunds, cleanTxs, ALL_FUNDS_FILTER, {
     hiddenUnlocked: true,
   });
-  const digest = computeIntegrityDigestV3(
+  const digest = computeIntegrityDigestV4(
     cleanSettings,
     cleanFunds,
     cleanTxs,
     cleanDebts,
     cleanNotes,
-    cleanTasks
+    cleanTasks,
+    cleanBourseTrades,
+    cleanSales,
+    cleanInventory,
+    cleanShiftCloses
   );
 
   return {
@@ -3022,12 +4423,21 @@ function createBackupPayload(
     debts: cleanDebts,
     notes: cleanNotes,
     tasks: cleanTasks,
+    bourseTrades: cleanBourseTrades,
+    boursePrices: cleanBoursePrices,
+    businessSales: cleanSales,
+    inventory: cleanInventory,
+    shiftCloses: cleanShiftCloses,
     integrity: {
       fundCount: cleanFunds.length,
       count: cleanTxs.length,
       debtCount: cleanDebts.length,
       noteCount: cleanNotes.length,
       taskCount: cleanTasks.length,
+      bourseTradeCount: cleanBourseTrades.length,
+      businessSaleCount: cleanSales.length,
+      inventoryCount: cleanInventory.length,
+      shiftCloseCount: cleanShiftCloses.length,
       openingBalanceRial: summary.openingBalanceRial,
       totalIncomeRial: summary.totalIncomeRial,
       totalExpenseRial: summary.totalExpenseRial,
@@ -3055,7 +4465,7 @@ function validateBackupPayload(input) {
   if (data.app !== BACKUP_APP_ID) {
     throw new Error('این فایل متعلق به نرم‌افزار حسابدار شخصی نیست.');
   }
-  if (![1, 2, 3].includes(data.schemaVersion)) {
+  if (![1, 2, 3, 4].includes(data.schemaVersion)) {
     throw new Error('نسخه فایل پشتیبان با این نسخه نرم‌افزار سازگار نیست.');
   }
   if (!Array.isArray(data.transactions)) {
@@ -3101,6 +4511,20 @@ function validateBackupPayload(input) {
   const cleanDebts = Array.isArray(data.debts) ? data.debts.map((d) => validateDebt(d)) : [];
   const cleanNotes = Array.isArray(data.notes) ? data.notes.map((n) => validateNote(n)) : [];
   const cleanTasks = Array.isArray(data.tasks) ? data.tasks.map((tk) => validateTask(tk)) : [];
+  const cleanBourseTrades = Array.isArray(data.bourseTrades)
+    ? data.bourseTrades.map((tr) => validateBourseTrade(tr))
+    : [];
+  const cleanBoursePrices =
+    data.boursePrices && typeof data.boursePrices === 'object' ? { ...data.boursePrices } : {};
+  const cleanSales = Array.isArray(data.businessSales)
+    ? data.businessSales.map((s) => validateBusinessSale(s))
+    : [];
+  const cleanInventory = Array.isArray(data.inventory)
+    ? data.inventory.map((i) => validateInventoryItem(i))
+    : [];
+  const cleanShiftCloses = Array.isArray(data.shiftCloses)
+    ? data.shiftCloses.map((z) => validateShiftClose(z))
+    : [];
 
   const cleanSettings = {
     displayUnit:
@@ -3132,6 +4556,27 @@ function validateBackupPayload(input) {
     ) {
       throw new Error('کنترل صحت فایل پشتیبان ناموفق بود؛ فایل ممکن است آسیب دیده یا دستکاری شده باشد.');
     }
+  } else if (data.schemaVersion === 4 && data.integrity) {
+    const expectedDigest = computeIntegrityDigestV4(
+      cleanSettings,
+      cleanFunds,
+      cleanTxs,
+      cleanDebts,
+      cleanNotes,
+      cleanTasks,
+      cleanBourseTrades,
+      cleanSales,
+      cleanInventory,
+      cleanShiftCloses
+    );
+    if (
+      data.integrity.count !== cleanTxs.length ||
+      data.integrity.fundCount !== cleanFunds.length ||
+      data.integrity.closingBalanceRial !== summary.currentBalanceRial ||
+      data.integrity.digest !== expectedDigest
+    ) {
+      throw new Error('کنترل صحت فایل پشتیبان نسخه ۴ ناموفق بود؛ فایل ممکن است آسیب دیده یا دستکاری شده باشد.');
+    }
   }
 
   return {
@@ -3141,25 +4586,42 @@ function validateBackupPayload(input) {
     debts: cleanDebts,
     notes: cleanNotes,
     tasks: cleanTasks,
+    bourseTrades: cleanBourseTrades,
+    boursePrices: cleanBoursePrices,
+    businessSales: cleanSales,
+    inventory: cleanInventory,
+    shiftCloses: cleanShiftCloses,
     summary,
   };
 }
 
 // ===== MODULE: db.js =====
 /**
- * IndexedDB storage layer v3 with zero-data-loss v1/v2 -> v3 migration,
- * multi-fund (Simple/Advanced/Hidden), debts, isolated notes/tasks, and atomic restore.
+ * IndexedDB storage layer v4 with zero-data-loss v1/v2/v3 -> v4 migration:
+ * - Multi-fund (Simple / Advanced / Business / Hidden)
+ * - Debts, isolated Notes & Tasks
+ * - Bourse trades & last prices
+ * - Business sales, gram/unit inventory, daily shift closes (Z-Report)
+ * - Strictly local per-fund shared sync configs (tokens never exported)
  */
 
 
+
+
 const DB_NAME = 'PersonalAccountingDB';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const STORE_SETTINGS = 'settings';
 const STORE_FUNDS = 'funds';
 const STORE_TRANSACTIONS = 'transactions';
 const STORE_DEBTS = 'debts';
 const STORE_NOTES = 'notes';
 const STORE_TASKS = 'tasks';
+const STORE_BOURSE_TRADES = 'bourseTrades';
+const STORE_BOURSE_PRICES = 'boursePrices';
+const STORE_BUSINESS_SALES = 'businessSales';
+const STORE_INVENTORY = 'inventory';
+const STORE_SHIFT_CLOSES = 'shiftCloses';
+const STORE_SHARED_SYNC = 'sharedSyncConfigs';
 
 const DEFAULT_GITHUB_SYNC = {
   enabled: false,
@@ -3181,7 +4643,7 @@ const DEFAULT_SECURITY = {
 const DEFAULT_SETTINGS = {
   displayUnit: CURRENCY_UNITS.TOMAN,
   activeFundId: DEFAULT_FUND_ID,
-  schemaVersion: DB_VERSION,
+  schemaVersion: 4,
   githubSync: { ...DEFAULT_GITHUB_SYNC },
   security: { ...DEFAULT_SECURITY },
 };
@@ -3189,23 +4651,23 @@ const DEFAULT_SETTINGS = {
 function requestToPromise(request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('خطا در پایگاه‌داده محلی.'));
+    request.onerror = () => reject(request.error || new Error('خطای پایگاه داده محلی'));
   });
 }
 
 function transactionDone(tx) {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error || new Error('تراکنش پایگاه‌داده ناموفق بود.'));
-    tx.onabort = () => reject(tx.error || new Error('تراکنش پایگاه‌داده لغو شد.'));
+    tx.onerror = () => reject(tx.error || new Error('تراکنش پایگاه داده ناموفق بود.'));
+    tx.onabort = () => reject(tx.error || new Error('تراکنش پایگاه داده لغو شد.'));
   });
 }
 
 class AccountingDB {
-  constructor(idbFactory = null, dbName = DB_NAME) {
-    this.idbFactory = idbFactory || (typeof indexedDB !== 'undefined' ? indexedDB : null);
-    this.dbName = dbName;
+  constructor(idbFactory = globalThis.indexedDB) {
+    this.idbFactory = idbFactory;
     this.db = null;
+    this._migrationDone = false;
   }
 
   async open() {
@@ -3215,28 +4677,26 @@ class AccountingDB {
     }
 
     this.db = await new Promise((resolve, reject) => {
-      const req = this.idbFactory.open(this.dbName, DB_VERSION);
+      const request = this.idbFactory.open(DB_NAME, DB_VERSION);
 
-      req.onupgradeneeded = (event) => {
+      request.onupgradeneeded = (event) => {
         const db = event.target.result;
-        const upgradeTx = event.target.transaction;
-
         if (!db.objectStoreNames.contains(STORE_SETTINGS)) {
           db.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
         }
         if (!db.objectStoreNames.contains(STORE_FUNDS)) {
-          db.createObjectStore(STORE_FUNDS, { keyPath: 'id' });
+          const fundStore = db.createObjectStore(STORE_FUNDS, { keyPath: 'id' });
+          fundStore.createIndex('createdAt', 'createdAt', { unique: false });
         }
         if (!db.objectStoreNames.contains(STORE_TRANSACTIONS)) {
           const txStore = db.createObjectStore(STORE_TRANSACTIONS, { keyPath: 'id' });
           txStore.createIndex('date', 'date', { unique: false });
           txStore.createIndex('type', 'type', { unique: false });
-          txStore.createIndex('createdAt', 'createdAt', { unique: false });
-          txStore.createIndex('idempotencyKey', 'idempotencyKey', { unique: true });
           txStore.createIndex('fundId', 'fundId', { unique: false });
-        } else if (upgradeTx) {
-          const txStore = upgradeTx.objectStore(STORE_TRANSACTIONS);
-          if (txStore.indexNames && !txStore.indexNames.contains('fundId')) {
+          txStore.createIndex('idempotencyKey', 'idempotencyKey', { unique: true });
+        } else {
+          const txStore = event.target.transaction.objectStore(STORE_TRANSACTIONS);
+          if (!txStore.indexNames.contains('fundId')) {
             txStore.createIndex('fundId', 'fundId', { unique: false });
           }
         }
@@ -3250,74 +4710,113 @@ class AccountingDB {
         if (!db.objectStoreNames.contains(STORE_TASKS)) {
           db.createObjectStore(STORE_TASKS, { keyPath: 'id' });
         }
+        if (!db.objectStoreNames.contains(STORE_BOURSE_TRADES)) {
+          const bStore = db.createObjectStore(STORE_BOURSE_TRADES, { keyPath: 'id' });
+          bStore.createIndex('symbol', 'symbol', { unique: false });
+          bStore.createIndex('date', 'date', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_BOURSE_PRICES)) {
+          db.createObjectStore(STORE_BOURSE_PRICES, { keyPath: 'symbol' });
+        }
+        if (!db.objectStoreNames.contains(STORE_BUSINESS_SALES)) {
+          const sStore = db.createObjectStore(STORE_BUSINESS_SALES, { keyPath: 'id' });
+          sStore.createIndex('fundId', 'fundId', { unique: false });
+          sStore.createIndex('date', 'date', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_INVENTORY)) {
+          const iStore = db.createObjectStore(STORE_INVENTORY, { keyPath: 'id' });
+          iStore.createIndex('fundId', 'fundId', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_SHIFT_CLOSES)) {
+          const zStore = db.createObjectStore(STORE_SHIFT_CLOSES, { keyPath: 'id' });
+          zStore.createIndex('fundId', 'fundId', { unique: false });
+          zStore.createIndex('date', 'date', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_SHARED_SYNC)) {
+          db.createObjectStore(STORE_SHARED_SYNC, { keyPath: 'fundId' });
+        }
       };
 
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error || new Error('خطا در باز کردن پایگاه‌داده.'));
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('خطا در باز کردن پایگاه داده'));
     });
 
-    await this._ensureMigratedToV3();
+    if (!this._migrationDone) {
+      this._migrationDone = true;
+      await this._ensureMigratedToV4();
+    }
     return this.db;
   }
 
-  async _ensureMigratedToV3() {
+  /**
+   * Idempotent zero-data-loss migration from v1/v2/v3 -> v4.
+   * Preserves all existing funds, transactions, debts, notes, tasks, githubSync, and security PIN.
+   */
+  async _ensureMigratedToV4() {
     const db = this.db;
-    const tx = db.transaction(
-      [STORE_SETTINGS, STORE_FUNDS, STORE_TRANSACTIONS],
-      'readwrite'
-    );
-    const done = transactionDone(tx);
-    const settingsStore = tx.objectStore(STORE_SETTINGS);
-    const fundsStore = tx.objectStore(STORE_FUNDS);
-    const txStore = tx.objectStore(STORE_TRANSACTIONS);
+    const readTx = db.transaction([STORE_SETTINGS, STORE_FUNDS, STORE_TRANSACTIONS], 'readonly');
+    const readDone = transactionDone(readTx);
+    const [settingRows, existingFunds, existingTxs] = await Promise.all([
+      requestToPromise(readTx.objectStore(STORE_SETTINGS).getAll()),
+      requestToPromise(readTx.objectStore(STORE_FUNDS).getAll()),
+      requestToPromise(readTx.objectStore(STORE_TRANSACTIONS).getAll()),
+    ]);
+    await readDone;
 
-    const existingFunds = await requestToPromise(fundsStore.getAll());
-    if (existingFunds.length === 0) {
-      const openingRow = await requestToPromise(settingsStore.get('openingBalanceRial'));
-      const migratedOpening =
-        openingRow && Number.isSafeInteger(openingRow.value) && openingRow.value >= 0
-          ? openingRow.value
-          : 0;
-      const nowIso = new Date().toISOString();
-      fundsStore.put({
+    const settingMap = new Map(settingRows.map((r) => [r.key, r.value]));
+    const needsDefaultFund = existingFunds.length === 0;
+    const fundsNeedingUpgrade = existingFunds.filter(
+      (f) => !f.mode || typeof f.isHidden !== 'boolean' || !f.color
+    );
+    const txsMissingFund = existingTxs.filter(
+      (t) => t.type !== 'TRANSFER' && !t.fundId
+    );
+    const currentSchema = settingMap.get('schemaVersion');
+
+    if (
+      !needsDefaultFund &&
+      fundsNeedingUpgrade.length === 0 &&
+      txsMissingFund.length === 0 &&
+      currentSchema === 4
+    ) {
+      return;
+    }
+
+    const writeTx = db.transaction([STORE_SETTINGS, STORE_FUNDS, STORE_TRANSACTIONS], 'readwrite');
+    const writeDone = transactionDone(writeTx);
+    const sStore = writeTx.objectStore(STORE_SETTINGS);
+    const fStore = writeTx.objectStore(STORE_FUNDS);
+    const tStore = writeTx.objectStore(STORE_TRANSACTIONS);
+
+    if (needsDefaultFund) {
+      const legacyOpening = Number.isSafeInteger(settingMap.get('openingBalanceRial'))
+        ? settingMap.get('openingBalanceRial')
+        : 0;
+      const defaultFund = validateFund({
         id: DEFAULT_FUND_ID,
         name: DEFAULT_FUND_NAME,
-        openingBalanceRial: migratedOpening,
+        openingBalanceRial: legacyOpening,
         mode: FUND_MODES.SIMPLE,
         isHidden: false,
         isDefault: true,
-        createdAt: nowIso,
-        updatedAt: nowIso,
       });
+      fStore.put(defaultFund);
+      sStore.put({ key: 'activeFundId', value: defaultFund.id });
     } else {
-      for (const f of existingFunds) {
-        if (!f.mode || typeof f.isHidden !== 'boolean') {
-          f.mode = f.mode === FUND_MODES.ADVANCED ? FUND_MODES.ADVANCED : FUND_MODES.SIMPLE;
-          f.isHidden = Boolean(f.isHidden);
-          fundsStore.put(f);
-        }
+      for (const f of fundsNeedingUpgrade) {
+        fStore.put(validateFund(f));
+      }
+      if (!settingMap.get('activeFundId')) {
+        sStore.put({ key: 'activeFundId', value: existingFunds[0].id });
       }
     }
 
-    const allTxs = await requestToPromise(txStore.getAll());
-    for (const item of allTxs) {
-      if (!item.fundId) {
-        item.fundId = DEFAULT_FUND_ID;
-        item.fromFundId = item.fromFundId || '';
-        item.toFundId = item.toFundId || '';
-        txStore.put(item);
-      }
+    for (const tx of txsMissingFund) {
+      tStore.put({ ...tx, fundId: DEFAULT_FUND_ID });
     }
 
-    settingsStore.put({ key: 'schemaVersion', value: DB_VERSION });
-    await done;
-  }
-
-  close() {
-    if (this.db) {
-      this.db.close();
-      this.db = null;
-    }
+    sStore.put({ key: 'schemaVersion', value: 4 });
+    await writeDone;
   }
 
   async getSettings() {
@@ -3370,14 +4869,14 @@ class AccountingDB {
     const store = tx.objectStore(STORE_SETTINGS);
     store.put({ key: 'displayUnit', value: next.displayUnit });
     store.put({ key: 'activeFundId', value: next.activeFundId });
-    store.put({ key: 'schemaVersion', value: DB_VERSION });
+    store.put({ key: 'schemaVersion', value: 4 });
     store.put({ key: 'githubSync', value: next.githubSync });
     store.put({ key: 'security', value: next.security });
     await done;
     return next;
   }
 
-  /* ==================== FUNDS ==================== */
+  // ---- Funds ----
   async getAllFunds() {
     const db = await this.open();
     const tx = db.transaction(STORE_FUNDS, 'readonly');
@@ -3392,56 +4891,57 @@ class AccountingDB {
   }
 
   async addFund(rawFund) {
-    const cleanFund = validateFund(rawFund);
+    const clean = validateFund(rawFund);
     const db = await this.open();
     const tx = db.transaction(STORE_FUNDS, 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_FUNDS).add(cleanFund));
+    tx.objectStore(STORE_FUNDS).put(clean);
     await done;
-    return cleanFund;
+    return clean;
   }
 
   async updateFund(rawFund) {
-    if (!rawFund?.id) throw new Error('شناسه صندوق مشخص نیست.');
-    const cleanFund = validateFund({ ...rawFund, updatedAt: new Date().toISOString() });
+    if (!rawFund?.id) throw new Error('شناسه صندوق برای ویرایش نامعتبر است.');
     const db = await this.open();
+    const existing = await this.getAllFunds();
+    const prev = existing.find((f) => f.id === rawFund.id);
+    if (!prev) throw new Error('صندوق مورد نظر پیدا نشد.');
+    const clean = validateFund({
+      ...prev,
+      ...rawFund,
+      createdAt: prev.createdAt,
+      updatedAt: new Date().toISOString(),
+    });
     const tx = db.transaction(STORE_FUNDS, 'readwrite');
     const done = transactionDone(tx);
-    const store = tx.objectStore(STORE_FUNDS);
-    const existing = await requestToPromise(store.get(cleanFund.id));
-    if (!existing) {
-      done.catch(() => {});
-      throw new Error('صندوق مورد نظر یافت نشد.');
-    }
-    cleanFund.createdAt = existing.createdAt;
-    cleanFund.isDefault = existing.isDefault;
-    await requestToPromise(store.put(cleanFund));
+    tx.objectStore(STORE_FUNDS).put(clean);
     await done;
-    return cleanFund;
+    return clean;
   }
 
   async deleteFund(fundId) {
-    const [funds, txs, debts] = await Promise.all([
-      this.getAllFunds(),
-      this.getAllTransactions(),
-      this.getAllDebts(),
-    ]);
+    const funds = await this.getAllFunds();
     if (funds.length <= 1) {
       throw new Error('حداقل یک صندوق باید در برنامه باقی بماند.');
     }
-    if (txs.some((t) => txAffectsFund(t, fundId)) || debts.some((d) => d.fundId === fundId)) {
-      throw new Error(
-        'این صندوق دارای تراکنش یا حساب بدهی/طلب است. برای حفظ صحت حسابداری ابتدا موارد آن را حذف یا تسویه کنید.'
-      );
+    const txs = await this.getAllTransactions();
+    const linkedTx = txs.some((t) => txAffectsFund(t, fundId));
+    if (linkedTx) {
+      throw new Error('این صندوق دارای تراکنش است و برای حفظ دقت حسابداری قابل حذف نیست.');
+    }
+    const debts = await this.getAllDebts();
+    if (debts.some((d) => d.fundId === fundId)) {
+      throw new Error('این صندوق دارای رکورد بدهی یا طلب است و قابل حذف نیست.');
     }
     const db = await this.open();
-    const tx = db.transaction(STORE_FUNDS, 'readwrite');
+    const tx = db.transaction([STORE_FUNDS, STORE_SHARED_SYNC], 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_FUNDS).delete(fundId));
+    tx.objectStore(STORE_FUNDS).delete(fundId);
+    tx.objectStore(STORE_SHARED_SYNC).delete(fundId);
     await done;
   }
 
-  /* ==================== TRANSACTIONS ==================== */
+  // ---- Transactions ----
   async getAllTransactions() {
     const db = await this.open();
     const tx = db.transaction(STORE_TRANSACTIONS, 'readonly');
@@ -3452,51 +4952,53 @@ class AccountingDB {
   }
 
   async addTransaction(rawTx) {
-    const cleanTx = validateTransaction(rawTx);
+    const clean = validateTransaction(rawTx);
     const db = await this.open();
     const tx = db.transaction(STORE_TRANSACTIONS, 'readwrite');
     const done = transactionDone(tx);
     try {
-      await requestToPromise(tx.objectStore(STORE_TRANSACTIONS).add(cleanTx));
+      await requestToPromise(tx.objectStore(STORE_TRANSACTIONS).add(clean));
       await done;
-      return cleanTx;
+      return clean;
     } catch (err) {
-      done.catch(() => {});
       if (err && err.name === 'ConstraintError') {
-        throw new Error('این تراکنش قبلاً ثبت شده است و از ثبت تکراری جلوگیری شد.');
+        throw new Error('این تراکنش قبلاً ثبت شده است (جلوگیری از ثبت تکراری).');
       }
       throw err;
     }
   }
 
   async updateTransaction(rawTx) {
-    if (!rawTx?.id) throw new Error('شناسه تراکنش برای ویرایش مشخص نیست.');
-    const cleanTx = validateTransaction({ ...rawTx, updatedAt: new Date().toISOString() });
+    if (!rawTx?.id) throw new Error('شناسه تراکنش برای ویرایش نامعتبر است.');
     const db = await this.open();
+    const readTx = db.transaction(STORE_TRANSACTIONS, 'readonly');
+    const readDone = transactionDone(readTx);
+    const existing = await requestToPromise(readTx.objectStore(STORE_TRANSACTIONS).get(rawTx.id));
+    await readDone;
+    if (!existing) throw new Error('تراکنش مورد نظر پیدا نشد.');
+
+    const clean = validateTransaction({
+      ...existing,
+      ...rawTx,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    });
     const tx = db.transaction(STORE_TRANSACTIONS, 'readwrite');
     const done = transactionDone(tx);
-    const store = tx.objectStore(STORE_TRANSACTIONS);
-    const existing = await requestToPromise(store.get(cleanTx.id));
-    if (!existing) {
-      done.catch(() => {});
-      throw new Error('تراکنش مورد نظر برای ویرایش یافت نشد.');
-    }
-    cleanTx.createdAt = existing.createdAt;
-    cleanTx.idempotencyKey = existing.idempotencyKey;
-    await requestToPromise(store.put(cleanTx));
+    tx.objectStore(STORE_TRANSACTIONS).put(clean);
     await done;
-    return cleanTx;
+    return clean;
   }
 
   async deleteTransaction(id) {
     const db = await this.open();
     const tx = db.transaction(STORE_TRANSACTIONS, 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_TRANSACTIONS).delete(id));
+    tx.objectStore(STORE_TRANSACTIONS).delete(id);
     await done;
   }
 
-  /* ==================== DEBTS ==================== */
+  // ---- Debts ----
   async getAllDebts() {
     const db = await this.open();
     const tx = db.transaction(STORE_DEBTS, 'readonly');
@@ -3511,7 +5013,7 @@ class AccountingDB {
     const db = await this.open();
     const tx = db.transaction(STORE_DEBTS, 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_DEBTS).put(clean));
+    tx.objectStore(STORE_DEBTS).put(clean);
     await done;
     return clean;
   }
@@ -3520,11 +5022,11 @@ class AccountingDB {
     const db = await this.open();
     const tx = db.transaction(STORE_DEBTS, 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_DEBTS).delete(id));
+    tx.objectStore(STORE_DEBTS).delete(id);
     await done;
   }
 
-  /* ==================== NOTES & TASKS (ISOLATED) ==================== */
+  // ---- Notes & Tasks ----
   async getAllNotes() {
     const db = await this.open();
     const tx = db.transaction(STORE_NOTES, 'readonly');
@@ -3539,7 +5041,7 @@ class AccountingDB {
     const db = await this.open();
     const tx = db.transaction(STORE_NOTES, 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_NOTES).put(clean));
+    tx.objectStore(STORE_NOTES).put(clean);
     await done;
     return clean;
   }
@@ -3548,7 +5050,7 @@ class AccountingDB {
     const db = await this.open();
     const tx = db.transaction(STORE_NOTES, 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_NOTES).delete(id));
+    tx.objectStore(STORE_NOTES).delete(id);
     await done;
   }
 
@@ -3566,7 +5068,7 @@ class AccountingDB {
     const db = await this.open();
     const tx = db.transaction(STORE_TASKS, 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_TASKS).put(clean));
+    tx.objectStore(STORE_TASKS).put(clean);
     await done;
     return clean;
   }
@@ -3575,68 +5077,317 @@ class AccountingDB {
     const db = await this.open();
     const tx = db.transaction(STORE_TASKS, 'readwrite');
     const done = transactionDone(tx);
-    await requestToPromise(tx.objectStore(STORE_TASKS).delete(id));
+    tx.objectStore(STORE_TASKS).delete(id);
     await done;
   }
 
-  /* ==================== ATOMIC RESTORE ==================== */
+  // ---- Bourse Trades & Prices ----
+  async getAllBourseTrades() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_BOURSE_TRADES, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_BOURSE_TRADES).getAll());
+    await done;
+    return rows;
+  }
+
+  async saveBourseTrade(rawTrade) {
+    const clean = validateBourseTrade(rawTrade);
+    const db = await this.open();
+    const tx = db.transaction(STORE_BOURSE_TRADES, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_BOURSE_TRADES).put(clean);
+    await done;
+    return clean;
+  }
+
+  async addBourseTradesBatch(rawTrades = []) {
+    const cleanList = rawTrades.map((t) => validateBourseTrade(t));
+    const db = await this.open();
+    const tx = db.transaction(STORE_BOURSE_TRADES, 'readwrite');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE_BOURSE_TRADES);
+    for (const tr of cleanList) store.put(tr);
+    await done;
+    return cleanList;
+  }
+
+  async deleteBourseTrade(id) {
+    const db = await this.open();
+    const tx = db.transaction(STORE_BOURSE_TRADES, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_BOURSE_TRADES).delete(id);
+    await done;
+  }
+
+  async getAllBoursePrices() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_BOURSE_PRICES, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_BOURSE_PRICES).getAll());
+    await done;
+    const map = {};
+    for (const r of rows) {
+      if (r.symbol && Number.isSafeInteger(r.priceRial)) {
+        map[r.symbol] = r.priceRial;
+      }
+    }
+    return map;
+  }
+
+  async saveBoursePrice(symbol, priceRial) {
+    const cleanSym = String(symbol ?? '').trim();
+    const cleanPrice = Math.round(Number(priceRial));
+    if (!cleanSym || !Number.isSafeInteger(cleanPrice) || cleanPrice <= 0) {
+      throw new Error('نماد یا قیمت پایانی معتبر نیست.');
+    }
+    const db = await this.open();
+    const tx = db.transaction(STORE_BOURSE_PRICES, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_BOURSE_PRICES).put({
+      symbol: cleanSym,
+      priceRial: cleanPrice,
+      updatedAt: new Date().toISOString(),
+    });
+    await done;
+  }
+
+  // ---- Business Sales, Inventory, Shift Closes ----
+  async getAllBusinessSales() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_BUSINESS_SALES, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_BUSINESS_SALES).getAll());
+    await done;
+    return rows;
+  }
+
+  async saveBusinessSale(rawSale) {
+    const clean = validateBusinessSale(rawSale);
+    const db = await this.open();
+    const tx = db.transaction(STORE_BUSINESS_SALES, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_BUSINESS_SALES).put(clean);
+    await done;
+    return clean;
+  }
+
+  async deleteBusinessSale(id) {
+    const db = await this.open();
+    const tx = db.transaction(STORE_BUSINESS_SALES, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_BUSINESS_SALES).delete(id);
+    await done;
+  }
+
+  async getAllInventory() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_INVENTORY, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_INVENTORY).getAll());
+    await done;
+    return rows;
+  }
+
+  async saveInventoryItem(rawItem) {
+    const clean = validateInventoryItem(rawItem);
+    const db = await this.open();
+    const tx = db.transaction(STORE_INVENTORY, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_INVENTORY).put(clean);
+    await done;
+    return clean;
+  }
+
+  async deleteInventoryItem(id) {
+    const db = await this.open();
+    const tx = db.transaction(STORE_INVENTORY, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_INVENTORY).delete(id);
+    await done;
+  }
+
+  async getAllShiftCloses() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_SHIFT_CLOSES, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_SHIFT_CLOSES).getAll());
+    await done;
+    return rows;
+  }
+
+  async saveShiftClose(rawShift) {
+    const clean = validateShiftClose(rawShift);
+    const db = await this.open();
+    const tx = db.transaction(STORE_SHIFT_CLOSES, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_SHIFT_CLOSES).put(clean);
+    await done;
+    return clean;
+  }
+
+  // ---- Shared Fund Sync Configs (strictly local) ----
+  async getAllSharedSyncConfigs() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_SHARED_SYNC, 'readonly');
+    const done = transactionDone(tx);
+    const rows = await requestToPromise(tx.objectStore(STORE_SHARED_SYNC).getAll());
+    await done;
+    const map = {};
+    for (const r of rows) {
+      if (r.fundId) map[r.fundId] = r;
+    }
+    return map;
+  }
+
+  async saveSharedSyncConfig(config) {
+    if (!config?.fundId) throw new Error('شناسه صندوق مشترک نامعتبر است.');
+    const db = await this.open();
+    const tx = db.transaction(STORE_SHARED_SYNC, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_SHARED_SYNC).put({
+      deletedIds: [],
+      ...config,
+      updatedAt: new Date().toISOString(),
+    });
+    await done;
+    return config;
+  }
+
+  async deleteSharedSyncConfig(fundId) {
+    const db = await this.open();
+    const tx = db.transaction(STORE_SHARED_SYNC, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_SHARED_SYNC).delete(fundId);
+    await done;
+  }
+
+  /**
+   * Atomically applies a merged shared-fund snapshot ONLY to that single fundId,
+   * never touching any other fund, bourse trade, or personal note.
+   */
+  async applySharedFundSnapshot(snapshot) {
+    if (!snapshot?.fund?.id) throw new Error('داده صندوق مشترک نامعتبر است.');
+    const fId = snapshot.fund.id;
+    const db = await this.open();
+
+    const stores = [
+      STORE_FUNDS,
+      STORE_TRANSACTIONS,
+      STORE_DEBTS,
+      STORE_BUSINESS_SALES,
+      STORE_INVENTORY,
+      STORE_SHIFT_CLOSES,
+    ];
+
+    const readTx = db.transaction(stores, 'readonly');
+    const readDone = transactionDone(readTx);
+    const [allTxs, allDebts, allSales, allInv, allShifts] = await Promise.all([
+      requestToPromise(readTx.objectStore(STORE_TRANSACTIONS).getAll()),
+      requestToPromise(readTx.objectStore(STORE_DEBTS).getAll()),
+      requestToPromise(readTx.objectStore(STORE_BUSINESS_SALES).getAll()),
+      requestToPromise(readTx.objectStore(STORE_INVENTORY).getAll()),
+      requestToPromise(readTx.objectStore(STORE_SHIFT_CLOSES).getAll()),
+    ]);
+    await readDone;
+
+    const writeTx = db.transaction(stores, 'readwrite');
+    const writeDone = transactionDone(writeTx);
+
+    writeTx.objectStore(STORE_FUNDS).put(validateFund(snapshot.fund));
+
+    const replaceForFund = (store, existingAll, incoming, validator) => {
+      for (const item of existingAll) {
+        if (item.fundId === fId) store.delete(item.id);
+      }
+      for (const item of incoming || []) {
+        store.put(validator({ ...item, fundId: fId }));
+      }
+    };
+
+    replaceForFund(writeTx.objectStore(STORE_TRANSACTIONS), allTxs, snapshot.transactions, validateTransaction);
+    replaceForFund(writeTx.objectStore(STORE_DEBTS), allDebts, snapshot.debts, validateDebt);
+    replaceForFund(writeTx.objectStore(STORE_BUSINESS_SALES), allSales, snapshot.businessSales, validateBusinessSale);
+    replaceForFund(writeTx.objectStore(STORE_INVENTORY), allInv, snapshot.inventory, validateInventoryItem);
+    replaceForFund(writeTx.objectStore(STORE_SHIFT_CLOSES), allShifts, snapshot.shiftCloses, validateShiftClose);
+
+    await writeDone;
+  }
+
+  /**
+   * Atomically replaces all user data on restore while preserving local githubSync, security PIN, and sharedSyncConfigs.
+   */
   async replaceAllAtomic(
     settings,
     funds,
     transactions,
     debts = [],
     notes = [],
-    tasks = []
+    tasks = [],
+    extras = {}
   ) {
+    const currentSettings = await this.getSettings();
     const cleanFunds = funds.map((f) => validateFund(f));
     const cleanTxs = transactions.map((t) => validateTransaction(t));
-    const cleanDebts = (debts || []).map((d) => validateDebt(d));
-    const cleanNotes = (notes || []).map((n) => validateNote(n));
-    const cleanTasks = (tasks || []).map((tk) => validateTask(tk));
-    const currentSettings = await this.getSettings();
+    const cleanDebts = debts.map((d) => validateDebt(d));
+    const cleanNotes = notes.map((n) => validateNote(n));
+    const cleanTasks = tasks.map((tk) => validateTask(tk));
+    const cleanBourse = (extras.bourseTrades || []).map((tr) => validateBourseTrade(tr));
+    const cleanPrices = extras.boursePrices || {};
+    const cleanSales = (extras.businessSales || []).map((s) => validateBusinessSale(s));
+    const cleanInv = (extras.inventory || []).map((i) => validateInventoryItem(i));
+    const cleanShifts = (extras.shiftCloses || []).map((z) => validateShiftClose(z));
 
     const db = await this.open();
-    const tx = db.transaction(
-      [STORE_SETTINGS, STORE_FUNDS, STORE_TRANSACTIONS, STORE_DEBTS, STORE_NOTES, STORE_TASKS],
-      'readwrite'
-    );
+    const stores = [
+      STORE_SETTINGS,
+      STORE_FUNDS,
+      STORE_TRANSACTIONS,
+      STORE_DEBTS,
+      STORE_NOTES,
+      STORE_TASKS,
+      STORE_BOURSE_TRADES,
+      STORE_BOURSE_PRICES,
+      STORE_BUSINESS_SALES,
+      STORE_INVENTORY,
+      STORE_SHIFT_CLOSES,
+    ];
+    const tx = db.transaction(stores, 'readwrite');
     const done = transactionDone(tx);
 
-    const settingsStore = tx.objectStore(STORE_SETTINGS);
-    settingsStore.put({
+    const sStore = tx.objectStore(STORE_SETTINGS);
+    sStore.put({
       key: 'displayUnit',
-      value:
-        settings.displayUnit === CURRENCY_UNITS.RIAL
-          ? CURRENCY_UNITS.RIAL
-          : CURRENCY_UNITS.TOMAN,
+      value: settings.displayUnit === CURRENCY_UNITS.RIAL ? CURRENCY_UNITS.RIAL : CURRENCY_UNITS.TOMAN,
     });
-    settingsStore.put({
-      key: 'activeFundId',
-      value: settings.activeFundId || cleanFunds[0].id,
-    });
-    settingsStore.put({ key: 'schemaVersion', value: DB_VERSION });
-    settingsStore.put({ key: 'githubSync', value: currentSettings.githubSync });
-    settingsStore.put({ key: 'security', value: currentSettings.security });
+    sStore.put({ key: 'activeFundId', value: settings.activeFundId || cleanFunds[0].id });
+    sStore.put({ key: 'schemaVersion', value: 4 });
+    sStore.put({ key: 'githubSync', value: currentSettings.githubSync });
+    sStore.put({ key: 'security', value: currentSettings.security });
 
-    const fundsStore = tx.objectStore(STORE_FUNDS);
-    fundsStore.clear();
-    cleanFunds.forEach((f) => fundsStore.add(f));
+    const clearAndFill = (storeName, items) => {
+      const st = tx.objectStore(storeName);
+      st.clear();
+      for (const item of items) st.put(item);
+    };
 
-    const txStore = tx.objectStore(STORE_TRANSACTIONS);
-    txStore.clear();
-    cleanTxs.forEach((t) => txStore.add(t));
+    clearAndFill(STORE_FUNDS, cleanFunds);
+    clearAndFill(STORE_TRANSACTIONS, cleanTxs);
+    clearAndFill(STORE_DEBTS, cleanDebts);
+    clearAndFill(STORE_NOTES, cleanNotes);
+    clearAndFill(STORE_TASKS, cleanTasks);
+    clearAndFill(STORE_BOURSE_TRADES, cleanBourse);
+    clearAndFill(STORE_BUSINESS_SALES, cleanSales);
+    clearAndFill(STORE_INVENTORY, cleanInv);
+    clearAndFill(STORE_SHIFT_CLOSES, cleanShifts);
 
-    const debtsStore = tx.objectStore(STORE_DEBTS);
-    debtsStore.clear();
-    cleanDebts.forEach((d) => debtsStore.add(d));
-
-    const notesStore = tx.objectStore(STORE_NOTES);
-    notesStore.clear();
-    cleanNotes.forEach((n) => notesStore.add(n));
-
-    const tasksStore = tx.objectStore(STORE_TASKS);
-    tasksStore.clear();
-    cleanTasks.forEach((tk) => tasksStore.add(tk));
+    const pStore = tx.objectStore(STORE_BOURSE_PRICES);
+    pStore.clear();
+    for (const [symbol, priceRial] of Object.entries(cleanPrices)) {
+      if (symbol && Number.isSafeInteger(priceRial) && priceRial > 0) {
+        pStore.put({ symbol, priceRial, updatedAt: new Date().toISOString() });
+      }
+    }
 
     await done;
   }
@@ -3825,6 +5576,1337 @@ async function pullBackupFromGitHub(
   return validateBackupPayload(jsonText);
 }
 
+// ===== MODULE: shared-fund-sync.js =====
+/**
+ * Isolated Single-Fund Partner Sharing & Conflict-Free Sync (اشتراک‌گذاری صندوق با شریک).
+ * - Dedicated separate private GitHub repository per shared fund (zero leakage of personal/hidden funds, bourse, or notes)
+ * - Real GitHub-enforced RBAC: detects READ_ONLY vs READ_WRITE token permissions
+ * - ID-based 3-way merge with updatedAt timestamps & deletedIds tombstones + SHA optimistic concurrency
+ */
+
+const SHARED_ACCESS_MODES = {
+  READ_ONLY: 'READ_ONLY',
+  READ_WRITE: 'READ_WRITE',
+};
+
+const SHARED_SCHEMA_VERSION = 1;
+
+function buildSharedHeaders(token) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+}
+
+function validateSharedConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') {
+    throw new Error('تنظیمات اشتراک‌گذاری صندوق کامل نیست.');
+  }
+  const owner = String(cfg.owner ?? '').trim();
+  const repo = String(cfg.repo ?? '').trim();
+  const branch = String(cfg.branch ?? 'main').trim() || 'main';
+  const filePath = String(cfg.filePath ?? 'shared-fund.json').trim().replace(/^\/+/, '') || 'shared-fund.json';
+  const token = String(cfg.token ?? '').trim();
+  const actorName = String(cfg.actorName ?? '').trim() || 'کاربر';
+  const accessMode =
+    cfg.accessMode === SHARED_ACCESS_MODES.READ_ONLY
+      ? SHARED_ACCESS_MODES.READ_ONLY
+      : SHARED_ACCESS_MODES.READ_WRITE;
+
+  if (!owner || !repo || !token) {
+    throw new Error('نام کاربری گیت‌هاب، نام مخزن خصوصی مشترک و توکن دسترسی الزامی است.');
+  }
+  return { owner, repo, branch, filePath, token, actorName, accessMode };
+}
+
+/**
+ * Verifies the shared repository is strictly PRIVATE and checks real token permissions.
+ */
+async function verifySharedFundRepo(config, fetchImpl = fetch) {
+  const clean = validateSharedConfig(config);
+  const url = `https://api.github.com/repos/${encodeURIComponent(clean.owner)}/${encodeURIComponent(clean.repo)}`;
+  const res = await fetchImpl(url, {
+    method: 'GET',
+    headers: buildSharedHeaders(clean.token),
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('توکن اشتراک‌گذاری نامعتبر است یا به این مخزن دسترسی ندارد.');
+  }
+  if (res.status === 404) {
+    throw new Error('مخزن مشترک پیدا نشد. نام کاربری و نام مخزن خصوصی مشترک را بررسی کنید.');
+  }
+  if (!res.ok) {
+    throw new Error(`خطا در بررسی مخزن مشترک (کد ${res.status}).`);
+  }
+
+  const info = await res.json();
+  if (info.private !== true) {
+    throw new Error(
+      'برای حفظ محرمانگی کسب‌وکار، مخزن مشترک حتماً باید Private (خصوصی) باشد. مخزن عمومی مجاز نیست.'
+    );
+  }
+
+  // Detect effective GitHub permission when provided
+  const canPush = info.permissions ? Boolean(info.permissions.push) : true;
+  const effectiveMode =
+    clean.accessMode === SHARED_ACCESS_MODES.READ_ONLY || !canPush
+      ? SHARED_ACCESS_MODES.READ_ONLY
+      : SHARED_ACCESS_MODES.READ_WRITE;
+
+  return {
+    fullName: info.full_name,
+    isPrivate: true,
+    canPush,
+    effectiveMode,
+  };
+}
+
+/**
+ * Builds an isolated snapshot containing ONLY the target shared fund's data.
+ * Never includes personal funds, hidden funds, bourse trades, notes, tasks, or tokens.
+ */
+function buildIsolatedFundSnapshot({
+  fund,
+  transactions = [],
+  debts = [],
+  businessSales = [],
+  inventory = [],
+  shiftCloses = [],
+  deletedIds = [],
+  actorName = 'کاربر',
+}) {
+  if (!fund || !fund.id) throw new Error('صندوق معتبر برای اشتراک‌گذاری انتخاب نشده است.');
+  const fId = fund.id;
+  const cleanFund = {
+    id: fund.id,
+    name: fund.name,
+    openingBalanceRial: fund.openingBalanceRial,
+    color: fund.color,
+    mode: fund.mode,
+    isHidden: false,
+    createdAt: fund.createdAt,
+    updatedAt: fund.updatedAt || new Date().toISOString(),
+  };
+
+  return {
+    app: 'hesabdar-shared-fund',
+    schemaVersion: SHARED_SCHEMA_VERSION,
+    fundId: fId,
+    updatedAt: new Date().toISOString(),
+    updatedBy: actorName,
+    fund: cleanFund,
+    transactions: transactions.filter((t) => t.fundId === fId),
+    debts: debts.filter((d) => d.fundId === fId),
+    businessSales: businessSales.filter((s) => s.fundId === fId),
+    inventory: inventory.filter((i) => i.fundId === fId),
+    shiftCloses: shiftCloses.filter((z) => z.fundId === fId),
+    deletedIds: [...new Set(deletedIds || [])],
+  };
+}
+
+function mergeRecordArrays(localArr = [], remoteArr = [], deletedSet = new Set()) {
+  const byId = new Map();
+  for (const item of remoteArr || []) {
+    if (!item?.id || deletedSet.has(item.id)) continue;
+    byId.set(item.id, item);
+  }
+  for (const item of localArr || []) {
+    if (!item?.id || deletedSet.has(item.id)) continue;
+    const existing = byId.get(item.id);
+    if (!existing) {
+      byId.set(item.id, item);
+    } else {
+      const localTs = item.updatedAt || item.createdAt || '';
+      const remoteTs = existing.updatedAt || existing.createdAt || '';
+      if (localTs >= remoteTs) {
+        byId.set(item.id, item);
+      }
+    }
+  }
+  return [...byId.values()];
+}
+
+/**
+ * Conflict-free merge between local fund snapshot and remote fund snapshot.
+ * Preserves records added concurrently by both partners without overwriting.
+ */
+function mergeSharedFundSnapshots(localSnap, remoteSnap) {
+  if (!remoteSnap) return localSnap;
+  if (!localSnap) return remoteSnap;
+
+  const deletedSet = new Set([
+    ...(localSnap.deletedIds || []),
+    ...(remoteSnap.deletedIds || []),
+  ]);
+
+  const localFundTs = localSnap.fund?.updatedAt || '';
+  const remoteFundTs = remoteSnap.fund?.updatedAt || '';
+  const mergedFund = localFundTs >= remoteFundTs ? localSnap.fund : remoteSnap.fund;
+
+  return {
+    app: 'hesabdar-shared-fund',
+    schemaVersion: SHARED_SCHEMA_VERSION,
+    fundId: mergedFund.id,
+    updatedAt: new Date().toISOString(),
+    updatedBy: localSnap.updatedBy || remoteSnap.updatedBy || 'کاربر',
+    fund: mergedFund,
+    transactions: mergeRecordArrays(localSnap.transactions, remoteSnap.transactions, deletedSet),
+    debts: mergeRecordArrays(localSnap.debts, remoteSnap.debts, deletedSet),
+    businessSales: mergeRecordArrays(localSnap.businessSales, remoteSnap.businessSales, deletedSet),
+    inventory: mergeRecordArrays(localSnap.inventory, remoteSnap.inventory, deletedSet),
+    shiftCloses: mergeRecordArrays(localSnap.shiftCloses, remoteSnap.shiftCloses, deletedSet),
+    deletedIds: [...deletedSet],
+  };
+}
+
+async function fetchRemoteSharedFile(clean, fetchImpl) {
+  const pathEncoded = clean.filePath.split('/').map(encodeURIComponent).join('/');
+  const url = `https://api.github.com/repos/${encodeURIComponent(clean.owner)}/${encodeURIComponent(clean.repo)}/contents/${pathEncoded}?ref=${encodeURIComponent(clean.branch)}`;
+  const res = await fetchImpl(url, {
+    method: 'GET',
+    headers: buildSharedHeaders(clean.token),
+  });
+  if (res.status === 404) {
+    return { exists: false, sha: null, snapshot: null };
+  }
+  if (!res.ok) {
+    throw new Error(`خطا در خواندن فایل مشترک از گیت‌هاب (کد ${res.status}).`);
+  }
+  const data = await res.json();
+  const parsed = JSON.parse(base64ToUtf8(data.content || ''));
+  if (parsed?.app !== 'hesabdar-shared-fund') {
+    throw new Error('فرمت فایل مخزن مشترک با ساختار صندوق مشترک هم‌خوانی ندارد.');
+  }
+  return { exists: true, sha: data.sha || null, snapshot: parsed };
+}
+
+/**
+ * Pulls shared fund snapshot (works for both READ_ONLY and READ_WRITE partners).
+ */
+async function pullSharedFundFromGitHub(config, fetchImpl = fetch) {
+  const clean = validateSharedConfig(config);
+  const repoCheck = await verifySharedFundRepo(clean, fetchImpl);
+  const remote = await fetchRemoteSharedFile(clean, fetchImpl);
+  if (!remote.exists) {
+    throw new Error('هنوز داده‌ای در این مخزن مشترک ثبت نشده است.');
+  }
+  return {
+    snapshot: remote.snapshot,
+    sha: remote.sha,
+    effectiveMode: repoCheck.effectiveMode,
+  };
+}
+
+/**
+ * Two-way conflict-free sync for a shared fund:
+ * 1. Verifies private repo & write permission (blocks READ_ONLY cleanly).
+ * 2. Pulls remote snapshot if it exists and merges with local snapshot by ID.
+ * 3. Pushes merged snapshot back with optimistic SHA lock (retries once on 409 conflict).
+ */
+async function syncSharedFundWithGitHub(config, localSnapshot, fetchImpl = fetch) {
+  const clean = validateSharedConfig(config);
+  const repoCheck = await verifySharedFundRepo(clean, fetchImpl);
+
+  if (repoCheck.effectiveMode === SHARED_ACCESS_MODES.READ_ONLY) {
+    // In Read-Only mode, only pull remote state and refuse write
+    const remote = await fetchRemoteSharedFile(clean, fetchImpl);
+    return {
+      mode: SHARED_ACCESS_MODES.READ_ONLY,
+      pushed: false,
+      snapshot: remote.snapshot || localSnapshot,
+      sha: remote.sha,
+    };
+  }
+
+  const pathEncoded = clean.filePath.split('/').map(encodeURIComponent).join('/');
+  const putUrl = `https://api.github.com/repos/${encodeURIComponent(clean.owner)}/${encodeURIComponent(clean.repo)}/contents/${pathEncoded}`;
+
+  let attempt = 0;
+  while (attempt < 2) {
+    attempt += 1;
+    const remote = await fetchRemoteSharedFile(clean, fetchImpl);
+    const merged = mergeSharedFundSnapshots(localSnapshot, remote.snapshot);
+    const contentB64 = utf8ToBase64(JSON.stringify(merged, null, 2));
+
+    const body = {
+      message: `Sync shared fund (${merged.fund.name}) by ${clean.actorName}`,
+      content: contentB64,
+      branch: clean.branch,
+    };
+    if (remote.sha) body.sha = remote.sha;
+
+    const putRes = await fetchImpl(putUrl, {
+      method: 'PUT',
+      headers: buildSharedHeaders(clean.token),
+      body: JSON.stringify(body),
+    });
+
+    if (putRes.status === 409 && attempt < 2) {
+      // Concurrent write happened; loop will re-fetch fresh SHA and re-merge
+      continue;
+    }
+    if (putRes.status === 403) {
+      throw new Error('توکن شما فقط مجوز خواندن دارد و اجازه ثبت در مخزن مشترک را ندارد (403).');
+    }
+    if (!putRes.ok) {
+      throw new Error(`خطا در همگام‌سازی صندوق مشترک با گیت‌هاب (کد ${putRes.status}).`);
+    }
+
+    const saved = await putRes.json();
+    return {
+      mode: SHARED_ACCESS_MODES.READ_WRITE,
+      pushed: true,
+      snapshot: merged,
+      sha: saved?.content?.sha || remote.sha,
+    };
+  }
+
+  throw new Error('تعارض هم‌زمان در همگام‌سازی صندوق مشترک رخ داد؛ لطفاً دوباره تلاش کنید.');
+}
+
+// ===== MODULE: v4-ui.js =====
+/**
+ * Version 4 UI Module:
+ * 1. Bourse & Options workspace (بورس و آپشن) + Iranian Brokerage CSV/TSV Importer
+ * 2. Shohaz Business / Shop panel (عطر شوهاز ۶۰/۴۰، موجودی گرمی، بستن صندوق روزانه)
+ * 3. Isolated Single-Fund Partner Sharing (اشتراک‌گذاری ایزوله با شریک + فقط خواندن / خواندن و نوشتن)
+ */
+
+
+
+
+
+function v4El(id) {
+  return document.getElementById(id);
+}
+
+function v4Esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function assetTypeLabel(t) {
+  if (t === BOURSE_ASSET_TYPES.FIXED_INCOME) return 'صندوق درآمد ثابت';
+  if (t === BOURSE_ASSET_TYPES.CALL_OPTION) return 'اختیار خرید';
+  if (t === BOURSE_ASSET_TYPES.PUT_OPTION) return 'اختیار فروش';
+  return 'سهام';
+}
+
+function paymentMethodLabel(m) {
+  if (m === PAYMENT_METHODS.CASH) return 'نقدی';
+  if (m === PAYMENT_METHODS.CREDIT) return 'نسیه';
+  return 'کارت‌خوان';
+}
+
+function inventoryCatLabel(c) {
+  if (c === INVENTORY_CATEGORIES.OIL) return 'اسانس خالص';
+  if (c === INVENTORY_CATEGORIES.FIXATIVE) return 'فیکساتور';
+  if (c === INVENTORY_CATEGORIES.BOTTLE) return 'شیشه / بسته';
+  return 'سایر';
+}
+
+function createV4Controller({
+  db,
+  state,
+  reloadFromDB,
+  openModal,
+  closeModal,
+  showToast,
+  confirmAction,
+  scheduleAutoSync,
+}) {
+  let pendingBrokerTrades = [];
+
+  function getActiveFund() {
+    return state.funds.find((f) => f.id === state.settings.activeFundId) || null;
+  }
+
+  function getSharedConfigForFund(fundId) {
+    return (state.sharedSyncConfigs && state.sharedSyncConfigs[fundId]) || null;
+  }
+
+  function isActiveFundReadOnly() {
+    const f = getActiveFund();
+    if (!f) return false;
+    const cfg = getSharedConfigForFund(f.id);
+    return Boolean(cfg && cfg.enabled && cfg.effectiveMode === SHARED_ACCESS_MODES.READ_ONLY);
+  }
+
+  /* ==================== 1. HOME BUSINESS & SHARED BAR ==================== */
+  function renderHomeV4Panels() {
+    const activeFund = getActiveFund();
+    const unit = state.settings.displayUnit;
+
+    // A. Shared fund status bar + Read-Only enforcement
+    const sharedBanner = v4El('home-shared-status-banner');
+    const sharedCfg = activeFund ? getSharedConfigForFund(activeFund.id) : null;
+    const isReadOnly = Boolean(
+      sharedCfg && sharedCfg.enabled && sharedCfg.effectiveMode === SHARED_ACCESS_MODES.READ_ONLY
+    );
+
+    if (sharedCfg && sharedCfg.enabled) {
+      sharedBanner.style.display = 'block';
+      v4El('shared-banner-badge').textContent = isReadOnly
+        ? 'دسترسی شریک: فقط خواندن'
+        : `صندوق مشترک (${sharedCfg.actorName || 'کاربر'})`;
+      v4El('shared-banner-badge').className = isReadOnly ? 'pill-badge pill-warn' : 'pill-badge pill-ok';
+      v4El('shared-banner-meta').textContent = sharedCfg.lastSyncedAt
+        ? `مخزن ${sharedCfg.owner}/${sharedCfg.repo} • آخرین همگام‌سازی: ${new Date(sharedCfg.lastSyncedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}`
+        : `مخزن اختصاصی: ${sharedCfg.owner}/${sharedCfg.repo}`;
+    } else {
+      sharedBanner.style.display = 'none';
+    }
+
+    // Lock write buttons on Home when fund is Read-Only
+    for (const btnId of ['btn-open-income', 'btn-open-expense', 'btn-open-transfer', 'btn-open-debt-form']) {
+      const btn = v4El(btnId);
+      if (btn) {
+        btn.disabled = isReadOnly;
+        btn.style.opacity = isReadOnly ? '0.5' : '';
+      }
+    }
+
+    // B. Business / Shohaz panel
+    const bizPanel = v4El('home-business-panel');
+    if (!activeFund || activeFund.mode !== FUND_MODES.BUSINESS) {
+      bizPanel.style.display = 'none';
+      return;
+    }
+
+    bizPanel.style.display = 'block';
+    const sum = computeBusinessSummary(
+      state.businessSales || [],
+      state.transactions || [],
+      state.inventory || [],
+      activeFund.id
+    );
+    const todayExp = computeDailyShiftCloseExpected(
+      state.businessSales || [],
+      state.transactions || [],
+      activeFund.id,
+      getTodayIso()
+    );
+
+    v4El('biz-total-revenue').textContent = formatMoney(sum.totalRevenueRial, unit);
+    v4El('biz-net-profit').textContent = formatMoney(sum.netOperatingProfitRial, unit);
+    v4El('biz-net-profit').className =
+      sum.netOperatingProfitRial >= 0 ? 'text-income' : 'text-expense';
+    v4El('biz-today-sales').textContent = formatMoney(todayExp.dayRevenueRial, unit);
+    v4El('biz-partner-drawings').textContent = formatMoney(sum.partnerDrawingsRial, unit);
+    v4El('biz-low-stock-badge').textContent =
+      sum.lowStockCount > 0
+        ? `${toPersianDigits(sum.lowStockCount)} قلم کمبود موجودی`
+        : `${toPersianDigits(sum.inventoryCount)} قلم در انبار`;
+    v4El('biz-low-stock-badge').className =
+      sum.lowStockCount > 0 ? 'pill-badge pill-warn' : 'pill-badge pill-ok';
+
+    for (const btnId of ['btn-open-biz-sale', 'btn-open-biz-shift']) {
+      const b = v4El(btnId);
+      if (b) {
+        b.disabled = isReadOnly;
+        b.style.opacity = isReadOnly ? '0.5' : '';
+      }
+    }
+
+    // Render recent 3 business sales inside panel
+    const recentSalesEl = v4El('biz-recent-sales');
+    const fundSales = (state.businessSales || [])
+      .filter((s) => s.fundId === activeFund.id)
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+      .slice(0, 3);
+
+    if (fundSales.length === 0) {
+      recentSalesEl.innerHTML =
+        '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:8px 0;">هنوز فروشی در این صندوق کسب‌وکار ثبت نشده است.</div>';
+    } else {
+      recentSalesEl.innerHTML = fundSales
+        .map(
+          (s) => `
+          <div class="biz-sale-row">
+            <div>
+              <strong>${v4Esc(s.productName)}</strong>
+              <span class="biz-sale-sub">
+                ${s.isPerfumeFormula ? `${toPersianDigits(s.grams)} گرم` : 'فروش عادی'} • ${paymentMethodLabel(s.paymentMethod)} • ${toPersianDigits(isoToJalaliNumeric(s.date))}${s.createdBy ? ` • ${v4Esc(s.createdBy)}` : ''}
+              </span>
+            </div>
+            <div style="text-align:left;">
+              <strong class="text-income">${formatMoney(s.revenueRial, unit)}</strong>
+              <span class="biz-sale-sub">سود: ${formatMoney(s.grossProfitRial, unit)}</span>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+  }
+
+  /* ==================== 2. BOURSE & OPTIONS WORKSPACE ==================== */
+  function renderBourseWorkspace() {
+    const unit = state.settings.displayUnit;
+    const trades = state.bourseTrades || [];
+    const prices = state.boursePrices || {};
+    const portfolio = computeBoursePortfolio(trades, prices);
+
+    v4El('bourse-market-value').textContent = formatMoney(portfolio.totalMarketValueRial, unit);
+    v4El('bourse-realized-pnl').textContent = formatMoney(portfolio.totalRealizedPnlRial, unit);
+    v4El('bourse-realized-pnl').className =
+      portfolio.totalRealizedPnlRial >= 0 ? 'hero-stat-value text-income' : 'hero-stat-value text-expense';
+    v4El('bourse-unrealized-pnl').textContent = formatMoney(portfolio.totalUnrealizedPnlRial, unit);
+    v4El('bourse-unrealized-pnl').className =
+      portfolio.totalUnrealizedPnlRial >= 0 ? 'hero-stat-value text-income' : 'hero-stat-value text-expense';
+    v4El('bourse-total-fees').textContent = formatMoney(portfolio.totalFeesRial, unit);
+    v4El('bourse-open-count-badge').textContent = `${toPersianDigits(portfolio.openPositionCount)} نماد باز`;
+
+    const posEl = v4El('bourse-positions-list');
+    if (portfolio.positions.length === 0) {
+      posEl.innerHTML =
+        '<div class="empty-state">هنوز معامله بورسی یا اختیار معامله ثبت نشده است. می‌توانید فایل خروجی کارگزاری را وارد کنید یا دستی ثبت نمایید.</div>';
+    } else {
+      posEl.innerHTML = portfolio.positions
+        .map((p) => {
+          const isOpt = isOptionAsset(p.assetType);
+          const pnl = p.openQuantity > 0 ? p.unrealizedPnlRial : p.realizedPnlRial;
+          const pnlClass = pnl >= 0 ? 'text-income' : 'text-expense';
+          return `
+            <div class="card" style="margin-bottom:10px; padding:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div>
+                  <strong style="font-size:15px;">${v4Esc(p.symbol)}</strong>
+                  <span class="pill-badge" style="margin-right:6px;">${assetTypeLabel(p.assetType)}</span>
+                  ${isOpt && p.optionStatus ? `<span class="pill-badge">${v4Esc(p.optionStatus)}</span>` : ''}
+                </div>
+                <strong class="${pnlClass}">${formatMoney(pnl, unit)}</strong>
+              </div>
+              <div class="bourse-pos-grid">
+                <div><span>مانده:</span> <strong>${toPersianDigits(p.openQuantity.toLocaleString('en-US'))}${isOpt ? ' قرارداد' : ''}</strong></div>
+                <div><span>میانگین خرید:</span> <strong>${toPersianDigits(p.avgCostPerUnitRial.toLocaleString('en-US'))} ریال</strong></div>
+                <div><span>قیمت فعلی:</span> <strong>${toPersianDigits(p.lastPriceRial.toLocaleString('en-US'))} ریال</strong></div>
+                <div><span>سود تحقق‌یافته:</span> <strong class="${p.realizedPnlRial >= 0 ? 'text-income' : 'text-expense'}">${formatMoney(p.realizedPnlRial, unit)}</strong></div>
+              </div>
+              ${
+                p.openQuantity > 0
+                  ? `<div style="display:flex; gap:8px; margin-top:8px;">
+                      <button type="button" class="mini-pill" data-update-price="${v4Esc(p.symbol)}" data-cur-price="${p.lastPriceRial}">به‌روزرسانی قیمت (ریال)</button>
+                      ${
+                        isOpt
+                          ? `<button type="button" class="mini-pill" data-expire-option="${v4Esc(p.symbol)}">ثبت منقضی شدن اختیار</button>`
+                          : ''
+                      }
+                    </div>`
+                  : ''
+              }
+            </div>`;
+        })
+        .join('');
+    }
+
+    const tradesEl = v4El('bourse-trades-list');
+    const recentTrades = [...trades]
+      .sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')))
+      .slice(0, 30);
+
+    if (recentTrades.length === 0) {
+      tradesEl.innerHTML = '';
+    } else {
+      tradesEl.innerHTML = recentTrades
+        .map(
+          (t) => `
+          <div class="tx-item" style="cursor:default;">
+            <div class="tx-icon ${t.side === BOURSE_SIDES.BUY ? 'income' : 'expense'}">
+              ${t.side === BOURSE_SIDES.BUY ? 'خرید' : 'فروش'}
+            </div>
+            <div class="tx-info">
+              <div class="tx-title">${v4Esc(t.symbol)} <span style="font-size:11px; color:var(--text-muted);">(${assetTypeLabel(t.assetType)})</span></div>
+              <div class="tx-sub">${toPersianDigits(t.quantity.toLocaleString('en-US'))} × ${toPersianDigits(t.priceRial.toLocaleString('en-US'))} ریال • کارمزد: ${formatMoney(t.feeRial, unit)} • ${toPersianDigits(isoToJalaliNumeric(t.date))}</div>
+            </div>
+            <div style="text-align:left;">
+              <div class="tx-amount">${formatMoney(t.grossRial, unit)}</div>
+              <button type="button" class="link-btn" style="font-size:11px; color:var(--danger);" data-del-bourse-trade="${v4Esc(t.id)}">حذف</button>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+  }
+
+  /* ==================== 3. BOURSE HANDLERS ==================== */
+  function updateBourseFormVisibility() {
+    const type = v4El('bourse-asset-type').value;
+    const isOpt = isOptionAsset(type);
+    v4El('bourse-option-fields').style.display = isOpt ? 'block' : 'none';
+    updateBourseFeePreview();
+  }
+
+  function updateBourseFeePreview() {
+    const type = v4El('bourse-asset-type').value;
+    const side = v4El('bourse-side').value;
+    const qty = Math.round(Number(toEnglishDigits(v4El('bourse-qty').value).replace(/,/g, '')) || 0);
+    const price = Math.round(Number(toEnglishDigits(v4El('bourse-price').value).replace(/,/g, '')) || 0);
+    const mult = isOptionAsset(type)
+      ? Math.max(1, Math.round(Number(toEnglishDigits(v4El('bourse-contract-size').value)) || 1000))
+      : 1;
+    if (qty > 0 && price > 0) {
+      const fee = computeTradeFeeRial(type, side, qty, price, mult);
+      const gross = qty * price * mult;
+      v4El('bourse-fee-preview').textContent = `ارزش ناخالص: ${formatMoney(gross, state.settings.displayUnit)} | کارمزد خودکار: ${formatMoney(fee, state.settings.displayUnit)}`;
+    } else {
+      v4El('bourse-fee-preview').textContent = '';
+    }
+  }
+
+  async function handleSaveBourseTrade(e) {
+    e.preventDefault();
+    const errEl = v4El('bourse-form-error');
+    errEl.style.display = 'none';
+    try {
+      const symbol = v4El('bourse-symbol').value.trim();
+      const assetType = v4El('bourse-asset-type').value;
+      const side = v4El('bourse-side').value;
+      const date = v4El('bourse-date').value || getTodayIso();
+      const quantity = Math.round(Number(toEnglishDigits(v4El('bourse-qty').value).replace(/,/g, '')));
+      const priceRial = Math.round(Number(toEnglishDigits(v4El('bourse-price').value).replace(/,/g, '')));
+      const contractSize = isOptionAsset(assetType)
+        ? Math.round(Number(toEnglishDigits(v4El('bourse-contract-size').value)) || 1000)
+        : 1;
+      const strikePriceRial = isOptionAsset(assetType)
+        ? Math.round(Number(toEnglishDigits(v4El('bourse-strike').value).replace(/,/g, '')) || 0)
+        : 0;
+      const underlyingSymbol = v4El('bourse-underlying').value.trim();
+      const expiryDate = v4El('bourse-expiry').value || '';
+      const notes = v4El('bourse-notes').value.trim();
+
+      await db.saveBourseTrade({
+        symbol,
+        assetType,
+        side,
+        date,
+        quantity,
+        priceRial,
+        contractSize,
+        strikePriceRial,
+        underlyingSymbol,
+        expiryDate,
+        notes,
+      });
+
+      closeModal('modal-bourse-trade');
+      await reloadFromDB();
+      scheduleAutoSync();
+      showToast('معامله بورس/آپشن با موفقیت ثبت شد.');
+    } catch (err) {
+      errEl.textContent = err.message || 'خطا در ثبت معامله.';
+      errEl.style.display = 'block';
+    }
+  }
+
+  function handlePreviewBrokerImport() {
+    const raw = v4El('bourse-import-text').value;
+    const errEl = v4El('bourse-import-error');
+    const previewEl = v4El('bourse-import-preview');
+    errEl.style.display = 'none';
+    try {
+      const res = parseBrokerageReport(raw);
+      pendingBrokerTrades = res.trades;
+      previewEl.style.display = 'block';
+      previewEl.innerHTML = `
+        <strong>نتیجه تحلیل فایل کارگزاری:</strong><br/>
+        • معاملات انجام‌شده آماده ثبت: <strong>${toPersianDigits(res.trades.length)}</strong> ردیف<br/>
+        • ردیف‌های منقضی/حذف‌شده (حجم انجام‌شده ۰) که نادیده گرفته شدند: <strong>${toPersianDigits(res.skippedUnfilled)}</strong> ردیف
+        ${res.skippedInvalid > 0 ? `<br/>• ردیف‌های ناقص: ${toPersianDigits(res.skippedInvalid)}` : ''}
+      `;
+      v4El('btn-confirm-bourse-import').disabled = res.trades.length === 0;
+    } catch (err) {
+      pendingBrokerTrades = [];
+      previewEl.style.display = 'none';
+      errEl.textContent = err.message;
+      errEl.style.display = 'block';
+      v4El('btn-confirm-bourse-import').disabled = true;
+    }
+  }
+
+  async function handleConfirmBrokerImport() {
+    if (!pendingBrokerTrades.length) return;
+    await db.addBourseTradesBatch(pendingBrokerTrades);
+    const count = pendingBrokerTrades.length;
+    pendingBrokerTrades = [];
+    v4El('bourse-import-text').value = '';
+    v4El('bourse-import-preview').style.display = 'none';
+    closeModal('modal-bourse-import');
+    await reloadFromDB();
+    scheduleAutoSync();
+    showToast(`${toPersianDigits(count)} معامله انجام‌شده از گزارش کارگزاری ثبت شد.`);
+  }
+
+  /* ==================== 4. SHOHAZ BUSINESS HANDLERS ==================== */
+  function populateSaleInventorySelectors(fundId) {
+    const items = (state.inventory || []).filter((i) => i.fundId === fundId);
+    const fillSelect = (selId, cat, emptyLabel) => {
+      const sel = v4El(selId);
+      const filtered = items.filter((i) => i.category === cat);
+      sel.innerHTML =
+        `<option value="">${emptyLabel}</option>` +
+        filtered
+          .map(
+            (i) =>
+              `<option value="${v4Esc(i.id)}" data-cost="${i.unitCostRial}">${v4Esc(i.name)} (${toPersianDigits(i.quantity)} ${v4Esc(i.unit)})</option>`
+          )
+          .join('');
+    };
+    fillSelect('biz-sale-oil-item', INVENTORY_CATEGORIES.OIL, '— انتخاب اسانس از انبار (اختیاری) —');
+    fillSelect('biz-sale-fixative-item', INVENTORY_CATEGORIES.FIXATIVE, '— انتخاب فیکساتور از انبار (اختیاری) —');
+    fillSelect('biz-sale-bottle-item', INVENTORY_CATEGORIES.BOTTLE, '— انتخاب شیشه از انبار (اختیاری) —');
+  }
+
+  function openBusinessSaleModal() {
+    if (isActiveFundReadOnly()) {
+      showToast('این صندوق در حالت «فقط خواندن» است.');
+      return;
+    }
+    const f = getActiveFund();
+    if (!f) return;
+    v4El('form-biz-sale').reset();
+    v4El('biz-sale-date').value = getTodayIso();
+    v4El('biz-sale-is-perfume').checked = true;
+    v4El('biz-sale-grams').value = String(SHOHAZ_MIN_GRAMS);
+    v4El('biz-sale-error').style.display = 'none';
+    populateSaleInventorySelectors(f.id);
+    applyTierPreset('tier-150');
+    updateSaleFormulaUI();
+    openModal('modal-biz-sale');
+  }
+
+  function applyTierPreset(tierId) {
+    const tier = DEFAULT_SHOHAZ_TIERS.find((t) => t.id === tierId);
+    if (!tier) return;
+    const unit = state.settings.displayUnit;
+    const div = unit === CURRENCY_UNITS.TOMAN ? 10 : 1;
+    v4El('biz-sale-price-gram').value = String(Math.round(tier.sellPerGramRial / div));
+    v4El('biz-sale-oil-cost').value = String(Math.round(tier.oilCostPerGramRial / div));
+    v4El('biz-sale-fix-cost').value = String(Math.round(50000 / div));
+    v4El('biz-sale-bottle-cost').value = String(Math.round(450000 / div));
+    updateBizSalePreview();
+  }
+
+  function updateSaleFormulaUI() {
+    const isPerfume = v4El('biz-sale-is-perfume').checked;
+    v4El('biz-perfume-fields').style.display = isPerfume ? 'block' : 'none';
+    v4El('biz-custom-fields').style.display = isPerfume ? 'none' : 'block';
+    updateBizSalePreview();
+  }
+
+  function updateBizSalePreview() {
+    const unit = state.settings.displayUnit;
+    const isPerfume = v4El('biz-sale-is-perfume').checked;
+    const previewEl = v4El('biz-sale-preview');
+    try {
+      const discountRial = v4El('biz-sale-discount').value.trim()
+        ? parseAmountToRial(v4El('biz-sale-discount').value, unit)
+        : 0;
+
+      if (isPerfume) {
+        const grams = Number(toEnglishDigits(v4El('biz-sale-grams').value) || 0);
+        const pricePerGramRial = parseAmountToRial(v4El('biz-sale-price-gram').value || '0', unit);
+        const oilCostPerGramRial = v4El('biz-sale-oil-cost').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-oil-cost').value, unit)
+          : 0;
+        const fixativeCostPerGramRial = v4El('biz-sale-fix-cost').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-fix-cost').value, unit)
+          : 0;
+        const bottleCostRial = v4El('biz-sale-bottle-cost').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-bottle-cost').value, unit)
+          : 0;
+        if (grams <= 0 || pricePerGramRial <= 0) {
+          previewEl.textContent = '';
+          return;
+        }
+        const econ = computePerfumeSaleEconomics({
+          grams,
+          pricePerGramRial,
+          oilCostPerGramRial,
+          fixativeCostPerGramRial,
+          bottleCostRial,
+          discountRial,
+          isPerfumeFormula: true,
+        });
+        previewEl.innerHTML = `فرمول ۶۰/۴۰: <strong>${toPersianDigits(econ.oilGrams)} گرم اسانس</strong> + <strong>${toPersianDigits(econ.fixativeGrams)} گرم فیکساتور</strong><br/>فروش: <strong>${formatMoney(econ.grossRevenueRial, unit)}</strong> | بهای تمام‌شده: <strong>${formatMoney(econ.cogsRial, unit)}</strong> | سود ناخالص: <strong class="text-income">${formatMoney(econ.grossProfitRial, unit)} (${toPersianDigits(econ.marginPercent)}٪)</strong>`;
+      } else {
+        const rev = v4El('biz-sale-custom-rev').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-custom-rev').value, unit)
+          : 0;
+        const cogs = v4El('biz-sale-custom-cogs').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-custom-cogs').value, unit)
+          : 0;
+        const econ = computePerfumeSaleEconomics({
+          isPerfumeFormula: false,
+          customRevenueRial: rev,
+          customCogsRial: cogs,
+          discountRial,
+        });
+        previewEl.innerHTML = `فروش: <strong>${formatMoney(econ.grossRevenueRial, unit)}</strong> | سود ناخالص: <strong class="text-income">${formatMoney(econ.grossProfitRial, unit)}</strong>`;
+      }
+    } catch {
+      previewEl.textContent = '';
+    }
+  }
+
+  async function handleSaveBusinessSale(e) {
+    e.preventDefault();
+    const errEl = v4El('biz-sale-error');
+    errEl.style.display = 'none';
+    const f = getActiveFund();
+    if (!f) return;
+
+    try {
+      const unit = state.settings.displayUnit;
+      const sharedCfg = getSharedConfigForFund(f.id);
+      const actorName = sharedCfg?.actorName || '';
+      const isPerfumeFormula = v4El('biz-sale-is-perfume').checked;
+      const productName = v4El('biz-sale-product').value.trim();
+      const customerName = v4El('biz-sale-customer').value.trim();
+      const paymentMethod = v4El('biz-sale-payment').value;
+      const date = v4El('biz-sale-date').value || getTodayIso();
+      const discountRial = v4El('biz-sale-discount').value.trim()
+        ? parseAmountToRial(v4El('biz-sale-discount').value, unit)
+        : 0;
+
+      const saleInput = {
+        fundId: f.id,
+        date,
+        productName,
+        customerName,
+        paymentMethod,
+        isPerfumeFormula,
+        discountRial,
+        oilItemId: v4El('biz-sale-oil-item').value,
+        fixativeItemId: v4El('biz-sale-fixative-item').value,
+        bottleItemId: v4El('biz-sale-bottle-item').value,
+        notes: v4El('biz-sale-notes').value.trim(),
+        createdBy: actorName,
+      };
+
+      if (isPerfumeFormula) {
+        saleInput.grams = Number(toEnglishDigits(v4El('biz-sale-grams').value));
+        saleInput.pricePerGramRial = parseAmountToRial(v4El('biz-sale-price-gram').value, unit);
+        saleInput.oilCostPerGramRial = v4El('biz-sale-oil-cost').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-oil-cost').value, unit)
+          : 0;
+        saleInput.fixativeCostPerGramRial = v4El('biz-sale-fix-cost').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-fix-cost').value, unit)
+          : 0;
+        saleInput.bottleCostRial = v4El('biz-sale-bottle-cost').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-bottle-cost').value, unit)
+          : 0;
+      } else {
+        saleInput.revenueRial = parseAmountToRial(v4El('biz-sale-custom-rev').value, unit);
+        saleInput.cogsRial = v4El('biz-sale-custom-cogs').value.trim()
+          ? parseAmountToRial(v4El('biz-sale-custom-cogs').value, unit)
+          : 0;
+      }
+
+      if (paymentMethod === PAYMENT_METHODS.CREDIT && !customerName) {
+        throw new Error('برای فروش نسیه، وارد کردن نام مشتری الزامی است تا در حساب طلب‌ها ثبت شود.');
+      }
+
+      const savedSale = await db.saveBusinessSale(saleInput);
+
+      // Link to cash transaction (if CASH or POS) OR linked RECEIVABLE debt (if CREDIT)
+      if (paymentMethod === PAYMENT_METHODS.CREDIT) {
+        const debt = await db.saveDebt({
+          fundId: f.id,
+          personName: customerName,
+          direction: DEBT_DIRECTIONS.RECEIVABLE,
+          principalRial: savedSale.revenueRial,
+          date,
+          notes: `فروش نسیه: ${savedSale.productName}${savedSale.isPerfumeFormula ? ` (${savedSale.grams} گرم)` : ''}`,
+        });
+        await db.saveBusinessSale({ ...savedSale, linkedDebtId: debt.id });
+      } else {
+        const tx = await db.addTransaction({
+          type: TX_TYPES.INCOME,
+          fundId: f.id,
+          amountRial: savedSale.revenueRial,
+          date,
+          payerName: customerName || `فروش ${paymentMethodLabel(paymentMethod)}`,
+          notes: `${savedSale.productName}${savedSale.isPerfumeFormula ? ` (${savedSale.grams} گرم)` : ''} — سود ناخالص: ${formatMoney(savedSale.grossProfitRial, unit)}`,
+          linkedSaleId: savedSale.id,
+          createdBy: actorName,
+        });
+        await db.saveBusinessSale({ ...savedSale, linkedTxId: tx.id });
+      }
+
+      // Auto-decrement selected inventory items
+      const deductItem = async (itemId, qtyToDeduct) => {
+        if (!itemId || qtyToDeduct <= 0) return;
+        const item = (state.inventory || []).find((i) => i.id === itemId);
+        if (!item) return;
+        const nextQty = Math.max(0, Number((item.quantity - qtyToDeduct).toFixed(2)));
+        await db.saveInventoryItem({ ...item, quantity: nextQty, updatedBy: actorName });
+      };
+
+      if (savedSale.isPerfumeFormula) {
+        await deductItem(savedSale.oilItemId, savedSale.oilGrams);
+        await deductItem(savedSale.fixativeItemId, savedSale.fixativeGrams);
+        await deductItem(savedSale.bottleItemId, 1);
+      }
+
+      closeModal('modal-biz-sale');
+      await reloadFromDB();
+      scheduleAutoSync();
+      showToast('فروش ثبت و موجودی صندوق/انبار به‌روزرسانی شد.');
+    } catch (err) {
+      errEl.textContent = err.message || 'خطا در ثبت فروش.';
+      errEl.style.display = 'block';
+    }
+  }
+
+  /* ==================== 5. INVENTORY MODAL ==================== */
+  function renderInventoryModal() {
+    const f = getActiveFund();
+    if (!f) return;
+    const unit = state.settings.displayUnit;
+    const isRO = isActiveFundReadOnly();
+    v4El('form-biz-inventory').style.display = isRO ? 'none' : 'block';
+
+    const items = (state.inventory || []).filter((i) => i.fundId === f.id);
+    const listEl = v4El('biz-inventory-list');
+    if (items.length === 0) {
+      listEl.innerHTML =
+        '<div class="empty-state">انبار خالی است. اسانس‌ها (به گرم)، فیکساتور و شیشه‌ها را اضافه کنید.</div>';
+      return;
+    }
+
+    listEl.innerHTML = items
+      .map((i) => {
+        const low = i.quantity <= i.lowStockThreshold;
+        return `
+          <div class="card" style="padding:10px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong>${v4Esc(i.name)}</strong>
+                <span class="pill-badge" style="margin-right:6px;">${inventoryCatLabel(i.category)}</span>
+              </div>
+              <span class="pill-badge ${low ? 'pill-warn' : 'pill-ok'}">${toPersianDigits(i.quantity)} ${v4Esc(i.unit)}</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:4px; display:flex; justify-content:space-between; align-items:center;">
+              <span>بهای هر ${v4Esc(i.unit)}: ${formatMoney(i.unitCostRial, unit)}</span>
+              ${
+                !isRO
+                  ? `<div style="display:flex; gap:8px;">
+                      <button type="button" class="mini-pill" data-restock-inv="${v4Esc(i.id)}">+ شارژ</button>
+                      <button type="button" class="link-btn" style="color:var(--danger); font-size:12px;" data-del-inv="${v4Esc(i.id)}">حذف</button>
+                    </div>`
+                  : ''
+              }
+            </div>
+          </div>`;
+      })
+      .join('');
+  }
+
+  async function handleSaveInventoryItem(e) {
+    e.preventDefault();
+    const f = getActiveFund();
+    if (!f) return;
+    try {
+      const unit = state.settings.displayUnit;
+      const name = v4El('inv-name').value.trim();
+      const category = v4El('inv-category').value;
+      const quantity = Number(toEnglishDigits(v4El('inv-qty').value) || 0);
+      const unitCostRial = v4El('inv-cost').value.trim()
+        ? parseAmountToRial(v4El('inv-cost').value, unit)
+        : 0;
+      const lowStockThreshold = Number(toEnglishDigits(v4El('inv-low').value) || 20);
+      await db.saveInventoryItem({
+        fundId: f.id,
+        name,
+        category,
+        quantity,
+        unitCostRial,
+        lowStockThreshold,
+      });
+      v4El('form-biz-inventory').reset();
+      await reloadFromDB();
+      renderInventoryModal();
+      scheduleAutoSync();
+      showToast('کالا به انبار اضافه شد.');
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  /* ==================== 6. DAILY SHIFT CLOSE (Z-REPORT) ==================== */
+  function openShiftCloseModal() {
+    const f = getActiveFund();
+    if (!f) return;
+    const unit = state.settings.displayUnit;
+    const today = getTodayIso();
+    const exp = computeDailyShiftCloseExpected(
+      state.businessSales || [],
+      state.transactions || [],
+      f.id,
+      today
+    );
+    v4El('shift-date-label').textContent = toPersianDigits(isoToJalaliNumeric(today));
+    v4El('shift-expected-cash').textContent = formatMoney(exp.expectedCashRial, unit);
+    v4El('shift-expected-pos').textContent = formatMoney(exp.expectedPosRial, unit);
+    v4El('shift-credit-total').textContent = formatMoney(exp.creditSalesRial, unit);
+    v4El('shift-counted-cash').value = '';
+    v4El('shift-actual-pos').value = '';
+    v4El('shift-notes').value = '';
+    v4El('shift-variance-preview').textContent = '';
+
+    const past = (state.shiftCloses || [])
+      .filter((z) => z.fundId === f.id)
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+      .slice(0, 5);
+    v4El('shift-history-list').innerHTML =
+      past.length === 0
+        ? '<div style="font-size:12px; color:var(--text-muted);">هنوز گزارشی ثبت نشده است.</div>'
+        : past
+            .map(
+              (z) => `
+              <div style="font-size:12px; padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between;">
+                <span>${toPersianDigits(isoToJalaliNumeric(z.date))}</span>
+                <span>اختلاف نقدی: <strong class="${z.cashVarianceRial === 0 ? 'text-income' : 'text-expense'}">${formatMoney(z.cashVarianceRial, unit)}</strong> | کارت‌خوان: <strong>${formatMoney(z.posVarianceRial, unit)}</strong></span>
+              </div>`
+            )
+            .join('');
+
+    openModal('modal-biz-shift');
+  }
+
+  async function handleSaveShiftClose(e) {
+    e.preventDefault();
+    const f = getActiveFund();
+    if (!f) return;
+    try {
+      const unit = state.settings.displayUnit;
+      const today = getTodayIso();
+      const exp = computeDailyShiftCloseExpected(
+        state.businessSales || [],
+        state.transactions || [],
+        f.id,
+        today
+      );
+      const countedCashRial = v4El('shift-counted-cash').value.trim()
+        ? parseAmountToRial(v4El('shift-counted-cash').value, unit)
+        : exp.expectedCashRial;
+      const actualPosRial = v4El('shift-actual-pos').value.trim()
+        ? parseAmountToRial(v4El('shift-actual-pos').value, unit)
+        : exp.expectedPosRial;
+      const sharedCfg = getSharedConfigForFund(f.id);
+
+      const saved = await db.saveShiftClose({
+        fundId: f.id,
+        date: today,
+        expectedCashRial: exp.expectedCashRial,
+        countedCashRial,
+        expectedPosRial: exp.expectedPosRial,
+        actualPosRial,
+        notes: v4El('shift-notes').value.trim(),
+        createdBy: sharedCfg?.actorName || '',
+      });
+      closeModal('modal-biz-shift');
+      await reloadFromDB();
+      scheduleAutoSync();
+      showToast(
+        saved.cashVarianceRial === 0 && saved.posVarianceRial === 0
+          ? 'صندوق امروز کاملاً تراز بسته شد.'
+          : 'بستن صندوق ثبت شد (اختلاف در تاریخچه ذخیره شد).'
+      );
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  /* ==================== 7. ISOLATED PARTNER SHARING ==================== */
+  function openSharedFundModal() {
+    const f = getActiveFund();
+    if (!f) return;
+    v4El('shared-modal-fund-name').textContent = f.name;
+    const cfg = getSharedConfigForFund(f.id) || {};
+    v4El('shared-owner').value = cfg.owner || state.settings.githubSync?.owner || '';
+    v4El('shared-repo').value = cfg.repo || '';
+    v4El('shared-branch').value = cfg.branch || 'main';
+    v4El('shared-filepath').value = cfg.filePath || 'shared-fund.json';
+    v4El('shared-token').value = cfg.token || '';
+    v4El('shared-actor').value = cfg.actorName || '';
+    v4El('shared-access-mode').value = cfg.accessMode || SHARED_ACCESS_MODES.READ_WRITE;
+    v4El('shared-status-msg').style.display = 'none';
+    openModal('modal-shared-fund');
+  }
+
+  function readSharedFormConfig(fundId) {
+    return {
+      fundId,
+      enabled: true,
+      owner: v4El('shared-owner').value.trim(),
+      repo: v4El('shared-repo').value.trim(),
+      branch: v4El('shared-branch').value.trim() || 'main',
+      filePath: v4El('shared-filepath').value.trim() || 'shared-fund.json',
+      token: v4El('shared-token').value.trim(),
+      actorName: v4El('shared-actor').value.trim() || 'کاربر',
+      accessMode: v4El('shared-access-mode').value,
+    };
+  }
+
+  function setSharedStatus(msg, isError = false) {
+    const el = v4El('shared-status-msg');
+    el.textContent = msg;
+    el.className = isError ? 'alert-box' : 'success-box';
+    el.style.display = 'block';
+  }
+
+  async function handleSaveSharedConfig(e) {
+    e.preventDefault();
+    const f = getActiveFund();
+    if (!f) return;
+    try {
+      const cfg = readSharedFormConfig(f.id);
+      const check = await verifySharedFundRepo(cfg);
+      await db.saveSharedSyncConfig({
+        ...cfg,
+        effectiveMode: check.effectiveMode,
+      });
+      await reloadFromDB();
+      setSharedStatus(
+        check.effectiveMode === SHARED_ACCESS_MODES.READ_ONLY
+          ? `اتصال به مخزن خصوصی ${check.fullName} با سطح دسترسی «فقط خواندن» برقرار شد.`
+          : `اتصال به مخزن خصوصی ${check.fullName} با سطح دسترسی «خواندن و نوشتن» برقرار شد.`
+      );
+    } catch (err) {
+      setSharedStatus(err.message, true);
+    }
+  }
+
+  async function handleRunSharedFundSync(pullOnly = false) {
+    const f = getActiveFund();
+    if (!f) return;
+    const savedCfg = getSharedConfigForFund(f.id);
+    if (!savedCfg || !savedCfg.enabled) {
+      openSharedFundModal();
+      return;
+    }
+    try {
+      if (pullOnly || savedCfg.effectiveMode === SHARED_ACCESS_MODES.READ_ONLY) {
+        const res = await pullSharedFundFromGitHub(savedCfg);
+        await db.applySharedFundSnapshot(res.snapshot);
+        await db.saveSharedSyncConfig({
+          ...savedCfg,
+          effectiveMode: res.effectiveMode,
+          lastSyncedAt: new Date().toISOString(),
+        });
+        await reloadFromDB();
+        showToast('آخرین تغییرات صندوق مشترک دریافت شد.');
+        return;
+      }
+
+      const localSnap = buildIsolatedFundSnapshot({
+        fund: f,
+        transactions: state.transactions,
+        debts: state.debts,
+        businessSales: state.businessSales,
+        inventory: state.inventory,
+        shiftCloses: state.shiftCloses,
+        deletedIds: savedCfg.deletedIds || [],
+        actorName: savedCfg.actorName || 'کاربر',
+      });
+
+      const res = await syncSharedFundWithGitHub(savedCfg, localSnap);
+      await db.applySharedFundSnapshot(res.snapshot);
+      await db.saveSharedSyncConfig({
+        ...savedCfg,
+        effectiveMode: res.mode,
+        lastSyncedAt: new Date().toISOString(),
+      });
+      await reloadFromDB();
+      showToast(
+        res.pushed
+          ? 'صندوق مشترک بدون تعارض با مخزن شریک همگام‌سازی شد.'
+          : 'فقط دریافت انجام شد (توکن در حالت فقط خواندن است).'
+      );
+    } catch (err) {
+      showToast(err.message || 'خطا در همگام‌سازی صندوق مشترک.');
+    }
+  }
+
+  /* ==================== 8. EVENT BINDING ==================== */
+  function bindV4Events() {
+    // Bourse buttons & forms
+    v4El('btn-open-bourse-trade').addEventListener('click', () => {
+      v4El('form-bourse-trade').reset();
+      v4El('bourse-date').value = getTodayIso();
+      v4El('bourse-contract-size').value = '1000';
+      v4El('bourse-form-error').style.display = 'none';
+      updateBourseFormVisibility();
+      openModal('modal-bourse-trade');
+    });
+    v4El('btn-open-bourse-import').addEventListener('click', () => {
+      v4El('bourse-import-error').style.display = 'none';
+      v4El('bourse-import-preview').style.display = 'none';
+      v4El('btn-confirm-bourse-import').disabled = true;
+      openModal('modal-bourse-import');
+    });
+    v4El('bourse-asset-type').addEventListener('change', updateBourseFormVisibility);
+    for (const id of ['bourse-side', 'bourse-qty', 'bourse-price', 'bourse-contract-size']) {
+      v4El(id).addEventListener('input', updateBourseFeePreview);
+    }
+    v4El('form-bourse-trade').addEventListener('submit', handleSaveBourseTrade);
+    v4El('bourse-import-file').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      v4El('bourse-import-text').value = await file.text();
+      handlePreviewBrokerImport();
+      e.target.value = '';
+    });
+    v4El('btn-preview-bourse-import').addEventListener('click', handlePreviewBrokerImport);
+    v4El('btn-confirm-bourse-import').addEventListener('click', handleConfirmBrokerImport);
+
+    // Delegated clicks inside Bourse workspace
+    v4El('workspace-bourse').addEventListener('click', async (e) => {
+      const priceBtn = e.target.closest('[data-update-price]');
+      if (priceBtn) {
+        const sym = priceBtn.dataset.updatePrice;
+        const cur = priceBtn.dataset.curPrice || '';
+        const val = window.prompt(`قیمت پایانی جدید نماد «${sym}» به ریال:`, cur);
+        if (val !== null && val.trim()) {
+          try {
+            const p = Math.round(Number(toEnglishDigits(val).replace(/,/g, '')));
+            await db.saveBoursePrice(sym, p);
+            await reloadFromDB();
+            showToast(`قیمت پایانی ${sym} به‌روزرسانی شد.`);
+          } catch (err) {
+            showToast(err.message);
+          }
+        }
+        return;
+      }
+
+      const expBtn = e.target.closest('[data-expire-option]');
+      if (expBtn) {
+        const sym = expBtn.dataset.expireOption;
+        const ok = await confirmAction({
+          title: 'ثبت منقضی شدن اختیار',
+          message: `آیا قرارداد اختیار «${sym}» بدون اعمال منقضی شده است؟ (ارزش باقیمانده صفر و زیان تحقق‌یافته ثبت می‌شود)`,
+          okText: 'بله، منقضی شد',
+          danger: true,
+        });
+        if (!ok) return;
+        const match = (state.bourseTrades || []).find((t) => t.symbol === sym);
+        if (match) {
+          await db.saveBourseTrade({ ...match, optionStatus: OPTION_STATUSES.EXPIRED });
+          await reloadFromDB();
+          scheduleAutoSync();
+          showToast(`وضعیت ${sym} به منقضی‌شده تغییر کرد.`);
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-del-bourse-trade]');
+      if (delBtn) {
+        const ok = await confirmAction({
+          title: 'حذف معامله بورس',
+          message: 'این معامله از دفتر بورس حذف شود؟',
+          okText: 'حذف شود',
+          danger: true,
+        });
+        if (!ok) return;
+        await db.deleteBourseTrade(delBtn.dataset.delBourseTrade);
+        await reloadFromDB();
+        scheduleAutoSync();
+        showToast('معامله حذف شد.');
+      }
+    });
+
+    // Business buttons & forms
+    v4El('btn-open-biz-sale').addEventListener('click', openBusinessSaleModal);
+    v4El('btn-open-biz-inventory').addEventListener('click', () => {
+      renderInventoryModal();
+      openModal('modal-biz-inventory');
+    });
+    v4El('btn-open-biz-shift').addEventListener('click', openShiftCloseModal);
+    v4El('btn-open-shared-fund').addEventListener('click', openSharedFundModal);
+    v4El('btn-shared-banner-sync').addEventListener('click', () => handleRunSharedFundSync(false));
+    v4El('btn-shared-banner-settings').addEventListener('click', openSharedFundModal);
+
+    v4El('biz-sale-is-perfume').addEventListener('change', updateSaleFormulaUI);
+    document.querySelectorAll('[data-shohaz-tier]').forEach((btn) => {
+      btn.addEventListener('click', () => applyTierPreset(btn.dataset.shohazTier));
+    });
+    for (const id of [
+      'biz-sale-grams',
+      'biz-sale-price-gram',
+      'biz-sale-oil-cost',
+      'biz-sale-fix-cost',
+      'biz-sale-bottle-cost',
+      'biz-sale-discount',
+      'biz-sale-custom-rev',
+      'biz-sale-custom-cogs',
+    ]) {
+      v4El(id).addEventListener('input', updateBizSalePreview);
+    }
+    v4El('form-biz-sale').addEventListener('submit', handleSaveBusinessSale);
+    v4El('form-biz-inventory').addEventListener('submit', handleSaveInventoryItem);
+    v4El('form-biz-shift').addEventListener('submit', handleSaveShiftClose);
+
+    v4El('biz-inventory-list').addEventListener('click', async (e) => {
+      const restockBtn = e.target.closest('[data-restock-inv]');
+      if (restockBtn) {
+        const item = (state.inventory || []).find((i) => i.id === restockBtn.dataset.restockInv);
+        if (!item) return;
+        const addVal = window.prompt(`مقدار اضافه به موجودی «${item.name}» (${item.unit}):`, '50');
+        if (addVal !== null && addVal.trim()) {
+          const delta = Number(toEnglishDigits(addVal));
+          if (Number.isFinite(delta) && delta > 0) {
+            await db.saveInventoryItem({
+              ...item,
+              quantity: Number((item.quantity + delta).toFixed(2)),
+            });
+            await reloadFromDB();
+            renderInventoryModal();
+            scheduleAutoSync();
+            showToast('موجودی انبار شارژ شد.');
+          }
+        }
+        return;
+      }
+      const delBtn = e.target.closest('[data-del-inv]');
+      if (delBtn) {
+        await db.deleteInventoryItem(delBtn.dataset.delInv);
+        await reloadFromDB();
+        renderInventoryModal();
+        scheduleAutoSync();
+        showToast('کالا از انبار حذف شد.');
+      }
+    });
+
+    // Shared fund modal
+    v4El('form-shared-fund').addEventListener('submit', handleSaveSharedConfig);
+    v4El('btn-shared-sync-now').addEventListener('click', () => handleRunSharedFundSync(false));
+    v4El('btn-shared-pull-only').addEventListener('click', () => handleRunSharedFundSync(true));
+    v4El('btn-shared-disconnect').addEventListener('click', async () => {
+      const f = getActiveFund();
+      if (!f) return;
+      await db.deleteSharedSyncConfig(f.id);
+      closeModal('modal-shared-fund');
+      await reloadFromDB();
+      showToast('اتصال صندوق مشترک قطع شد.');
+    });
+  }
+
+  return {
+    bindV4Events,
+    renderHomeV4Panels,
+    renderBourseWorkspace,
+    isActiveFundReadOnly,
+  };
+}
+
 // ===== MODULE: app.js =====
 /**
  * Main UI controller v3:
@@ -3833,6 +6915,7 @@ async function pullBackupFromGitHub(
  * - Receivables & Payables with cash-linked partial/full settlements
  * - Private GitHub Sync with optional AES-GCM client-side encryption
  */
+
 
 
 
@@ -3877,6 +6960,12 @@ const state = {
   debts: [],
   notes: [],
   tasks: [],
+  bourseTrades: [],
+  boursePrices: {},
+  businessSales: [],
+  inventory: [],
+  shiftCloses: [],
+  sharedSyncConfigs: {},
   workspace: 'accounting', // 'accounting' | 'notes'
   notesSubTab: 'tasks', // 'tasks' | 'notes'
   activeTab: 'home',
@@ -4542,16 +7631,39 @@ function renderAll() {
   renderReports();
   renderSettings();
   renderNotesWorkspace();
+  if (v4) {
+    v4.renderHomeV4Panels();
+    v4.renderBourseWorkspace();
+  }
 }
 
 async function reloadFromDB() {
-  const [settings, funds, transactions, debts, notes, tasks] = await Promise.all([
+  const [
+    settings,
+    funds,
+    transactions,
+    debts,
+    notes,
+    tasks,
+    bourseTrades,
+    boursePrices,
+    businessSales,
+    inventory,
+    shiftCloses,
+    sharedSyncConfigs,
+  ] = await Promise.all([
     db.getSettings(),
     db.getAllFunds(),
     db.getAllTransactions(),
     db.getAllDebts(),
     db.getAllNotes(),
     db.getAllTasks(),
+    db.getAllBourseTrades(),
+    db.getAllBoursePrices(),
+    db.getAllBusinessSales(),
+    db.getAllInventory(),
+    db.getAllShiftCloses(),
+    db.getAllSharedSyncConfigs(),
   ]);
   state.settings = settings;
   state.funds = funds;
@@ -4559,6 +7671,12 @@ async function reloadFromDB() {
   state.debts = debts;
   state.notes = notes;
   state.tasks = tasks;
+  state.bourseTrades = bourseTrades;
+  state.boursePrices = boursePrices;
+  state.businessSales = businessSales;
+  state.inventory = inventory;
+  state.shiftCloses = shiftCloses;
+  state.sharedSyncConfigs = sharedSyncConfigs;
   renderAll();
 }
 
@@ -4844,7 +7962,14 @@ async function runGitHubPush({ silent = false } = {}) {
       state.transactions,
       state.debts,
       state.notes,
-      state.tasks
+      state.tasks,
+      {
+        bourseTrades: state.bourseTrades,
+        boursePrices: state.boursePrices,
+        businessSales: state.businessSales,
+        inventory: state.inventory,
+        shiftCloses: state.shiftCloses,
+      }
     );
     const res = await pushBackupToGitHub(gh, payload, fetch, {
       encryptionPassword: encPassword,
@@ -4953,7 +8078,14 @@ async function handleGitHubPull() {
       validated.transactions,
       validated.debts,
       validated.notes,
-      validated.tasks
+      validated.tasks,
+      {
+        bourseTrades: validated.bourseTrades || [],
+        boursePrices: validated.boursePrices || {},
+        businessSales: validated.businessSales || [],
+        inventory: validated.inventory || [],
+        shiftCloses: validated.shiftCloses || [],
+      }
     );
     await reloadFromDB();
     showToast('اطلاعات با موفقیت از گیت‌هاب بازیابی شد.');
@@ -5433,7 +8565,14 @@ function handleExportBackup() {
     state.transactions,
     state.debts,
     state.notes,
-    state.tasks
+    state.tasks,
+    {
+      bourseTrades: state.bourseTrades,
+      boursePrices: state.boursePrices,
+      businessSales: state.businessSales,
+      inventory: state.inventory,
+      shiftCloses: state.shiftCloses,
+    }
   );
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: 'application/json;charset=utf-8',
@@ -5469,7 +8608,14 @@ async function handleRestoreFileSelected(event) {
       validated.transactions,
       validated.debts,
       validated.notes,
-      validated.tasks
+      validated.tasks,
+      {
+        bourseTrades: validated.bourseTrades || [],
+        boursePrices: validated.boursePrices || {},
+        businessSales: validated.businessSales || [],
+        inventory: validated.inventory || [],
+        shiftCloses: validated.shiftCloses || [],
+      }
     );
     await reloadFromDB();
     scheduleAutoSync();
@@ -5483,6 +8629,7 @@ async function handleRestoreFileSelected(event) {
 function switchWorkspace(ws) {
   state.workspace = ws;
   $('workspace-accounting').style.display = ws === 'accounting' ? 'block' : 'none';
+  $('workspace-bourse').style.display = ws === 'bourse' ? 'block' : 'none';
   $('workspace-notes').style.display = ws === 'notes' ? 'block' : 'none';
   document.querySelectorAll('.ws-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.workspace === ws);
@@ -5760,8 +8907,20 @@ async function registerServiceWorker() {
   }
 }
 
+const v4 = createV4Controller({
+  db,
+  state,
+  reloadFromDB,
+  openModal,
+  closeModal,
+  showToast,
+  confirmAction,
+  scheduleAutoSync,
+});
+
 async function init() {
   bindEvents();
+  v4.bindV4Events();
   renderAll();
   registerServiceWorker();
   try {

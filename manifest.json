@@ -1,7 +1,7 @@
 {
-  "name": "حسابدار شخصی — مدیریت صندوق، بدهی و کارهای روزانه",
+  "name": "حسابدار شخصی — صندوق، بورس و آپشن، کسب‌وکار شوهاز و یادداشت",
   "short_name": "حسابدار",
-  "description": "نرم‌افزار حسابداری شخصی آفلاین با چند صندوق (ساده/پیشرفته/مخفی)، بدهکاری و بستانکاری، پشتیبان‌گیری ابری رمزنگاری‌شده و یادداشت روزانه",
+  "description": "نرم‌افزار حسابداری شخصی و کسب‌وکار آفلاین با چند صندوق، بورس و اختیار معامله، پنل عطر شوهاز، اشتراک‌گذاری ایزوله با شریک و یادداشت روزانه",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,29 +11,9 @@
   "lang": "fa",
   "dir": "rtl",
   "icons": [
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
