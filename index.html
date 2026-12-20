@@ -7,10 +7,838 @@
   <meta name="description" content="نرم‌افزار حسابداری شخصی ساده، سریع و آفلاین برای ثبت دنگ دریافتی و خریدهای روزمره" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+:root {
+  --bg: #f5f7f9;
+  --surface: #ffffff;
+  --surface-alt: #f0f4f7;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --primary: #0f766e;
+  --primary-dark: #0d5e58;
+  --primary-soft: #e6f4f1;
+  --income: #059669;
+  --income-soft: #ecfdf5;
+  --income-border: #a7f3d0;
+  --expense: #dc2626;
+  --expense-soft: #fef2f2;
+  --expense-border: #fecaca;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --nav-height: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  direction: rtl;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.app-shell {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 20px);
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(245, 247, 249, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.brand-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.unit-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.main-content {
+  padding: 14px 14px 24px;
+}
+
+.view-panel {
+  display: none;
+}
+
+.view-panel.active {
+  display: block;
+}
+
+/* Balance Hero Card */
+.hero-card {
+  background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 20px 18px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 14px;
+}
+
+.hero-card.negative {
+  background: linear-gradient(135deg, #991b1b 0%, #b91c1c 100%);
+}
+
+.hero-label {
+  font-size: 13px;
+  opacity: 0.9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hero-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.18);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.hero-amount {
+  font-size: 28px;
+  font-weight: 800;
+  margin: 8px 0 14px;
+  letter-spacing: -0.3px;
+  word-break: break-word;
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  padding-top: 12px;
+}
+
+.hero-stat {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+}
+
+.hero-stat-label {
+  display: block;
+  font-size: 11px;
+  opacity: 0.85;
+  margin-bottom: 2px;
+}
+
+.hero-stat-value {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+/* Primary Action Buttons */
+.quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.cta-btn {
+  border: none;
+  border-radius: var(--radius-md);
+  min-height: 56px;
+  padding: 12px 14px;
+  font-weight: 800;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.cta-btn:active {
+  transform: scale(0.98);
+}
+
+.cta-income {
+  background: var(--income);
+  color: #fff;
+}
+
+.cta-expense {
+  background: var(--expense);
+  color: #fff;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 2px 10px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+/* Cards & Transaction List */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 12px;
+}
+
+.tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tx-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: right;
+  width: 100%;
+  transition: border-color 0.15s ease;
+}
+
+.tx-card:active {
+  background: var(--surface-alt);
+}
+
+.tx-card.income {
+  border-right: 4px solid var(--income);
+}
+
+.tx-card.expense {
+  border-right: 4px solid var(--expense);
+}
+
+.tx-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.tx-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.tx-amount {
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tx-amount.income {
+  color: var(--income);
+}
+
+.tx-amount.expense {
+  color: var(--expense);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 32px 16px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Filters */
+.search-input,
+.field-input,
+.field-select,
+.field-textarea {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+}
+
+.search-input:focus,
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.field-textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.filter-pills {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+
+.pill-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 7px 14px;
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pill-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.date-filter-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.date-filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mini-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+/* Reports */
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  min-height: 42px;
+  border-radius: 9px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.report-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  width: 100%;
+  text-align: right;
+  display: block;
+}
+
+.report-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.report-period {
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.report-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.report-metric {
+  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+}
+
+.report-metric span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.report-metric strong {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.text-income {
+  color: var(--income);
+}
+
+.text-expense {
+  color: var(--expense);
+}
+
+.text-primary {
+  color: var(--primary);
+}
+
+/* Settings */
+.settings-group-title {
+  font-size: 14px;
+  font-weight: 800;
+  margin: 0 0 10px;
+  color: var(--text);
+}
+
+.btn {
+  border: none;
+  border-radius: var(--radius-sm);
+  min-height: 46px;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-secondary {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-danger {
+  background: var(--expense);
+  color: #fff;
+}
+
+.btn-income {
+  background: var(--income);
+  color: #fff;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hint-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 6px 0 0;
+}
+
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: var(--safe-bottom);
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
+}
+
+.bottom-nav-inner {
+  max-width: 520px;
+  margin: 0 auto;
+  height: var(--nav-height);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.nav-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nav-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nav-btn.active {
+  color: var(--primary);
+}
+
+/* Modals / Bottom Sheets */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 23, 42, 0.52);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  padding: 18px 16px calc(22px + var(--safe-bottom));
+  box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.18);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.close-btn {
+  border: none;
+  background: var(--surface-alt);
+  color: var(--text);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 18px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 5px;
+  color: var(--text);
+}
+
+.amount-preview {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-top: 4px;
+  min-height: 18px;
+}
+
+/* Jalali Picker */
+.jalali-picker {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1.1fr;
+  gap: 8px;
+}
+
+.quick-date-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.mini-pill {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Multi-item purchase rows */
+.multi-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-alt);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+.items-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.item-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 38px;
+  gap: 6px;
+  align-items: center;
+}
+
+.remove-item-btn {
+  border: 1px solid var(--expense-border);
+  background: var(--expense-soft);
+  color: var(--expense);
+  height: 44px;
+  border-radius: var(--radius-sm);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-key {
+  color: var(--text-muted);
+}
+
+.detail-val {
+  font-weight: 700;
+  text-align: left;
+}
+
+.alert-box {
+  background: var(--warning-soft);
+  border: 1px solid #fde68a;
+  color: var(--warning);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  z-index: 80;
+  background: #0f172a;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: 92vw;
+  text-align: center;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 360px) {
+  .hero-amount {
+    font-size: 24px;
+  }
+  .hero-stats,
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+</style>
   <title>حسابدار شخصی</title>
 </head>
 <body>
@@ -359,6 +1187,1852 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js"></script>
+  <script>
+(function() {
+'use strict';
+
+// ===== jalali.js =====
+/**
+ * Exact Jalali (Solar Hijri / Shamsi) <-> Gregorian calendar utilities.
+ * Pure JavaScript, zero external dependencies, works 100% offline.
+ */
+const JALALI_MONTH_NAMES = [
+  'فروردین',
+  'اردیبهشت',
+  'خرداد',
+  'تیر',
+  'مرداد',
+  'شهریور',
+  'مهر',
+  'آبان',
+  'آذر',
+  'دی',
+  'بهمن',
+  'اسفند',
+];
+
+const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+function toPersianDigits(input) {
+  return String(input ?? '').replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
+}
+function toEnglishDigits(input) {
+  return String(input ?? '')
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
+function div(a, b) {
+  return ~~(a / b);
+}
+
+function mod(a, b) {
+  return a - ~~(a / b) * b;
+}
+
+/**
+ * Jalali calendar leap-year & march day calculation (Kazimierz Borkowski algorithm).
+ */
+function jalCal(jy) {
+  const breaks = [
+    -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210,
+    1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178,
+  ];
+  const bl = breaks.length;
+  const gy = jy + 621;
+  let leapJ = -14;
+  let jp = breaks[0];
+  let jm = 0;
+  let jump = 0;
+
+  if (jy < jp || jy >= breaks[bl - 1]) {
+    throw new Error(`Invalid Jalali year: ${jy}`);
+  }
+
+  for (let i = 1; i < bl; i += 1) {
+    jm = breaks[i];
+    jump = jm - jp;
+    if (jy < jm) break;
+    leapJ = leapJ + div(jump, 33) * 8 + div(mod(jump, 33), 4);
+    jp = jm;
+  }
+
+  let n = jy - jp;
+  leapJ = leapJ + div(n, 33) * 8 + div(mod(n, 33) + 3, 4);
+  if (mod(jump, 33) === 4 && jump - n === 4) {
+    leapJ += 1;
+  }
+
+  const leapG = div(gy, 4) - div((div(gy, 100) + 1) * 3, 4) - 150;
+  const march = 20 + leapJ - leapG;
+
+  if (jump - n < 6) {
+    n = n - jump + div(jump + 4, 33) * 33;
+  }
+  let leap = mod(mod(n + 1, 33) - 1, 4);
+  if (leap === -1) leap = 4;
+
+  return { leap, gy, march };
+}
+
+function g2d(gy, gm, gd) {
+  let d =
+    div((gy + div(gm - 8, 6) + 100100) * 1461, 4) +
+    div(153 * mod(gm + 9, 12) + 2, 5) +
+    gd -
+    34840408;
+  d = d - div(div(gy + 100100 + div(gm - 8, 6), 100) * 3, 4) + 752;
+  return d;
+}
+
+function d2g(jdn) {
+  let j = 4 * jdn + 139361631;
+  j = j + div(div(4 * jdn + 183187720, 146097) * 3, 4) * 4 - 3908;
+  const i = div(mod(j, 1461), 4) * 5 + 308;
+  const gd = div(mod(i, 153), 5) + 1;
+  const gm = mod(div(i, 153), 12) + 1;
+  const gy = div(j, 1461) - 100100 + div(8 - gm, 6);
+  return { gy, gm, gd };
+}
+
+function j2d(jy, jm, jd) {
+  const r = jalCal(jy);
+  return g2d(r.gy, 3, r.march) + (jm - 1) * 31 - div(jm, 7) * (jm - 7) + jd - 1;
+}
+
+function d2j(jdn) {
+  const gy = d2g(jdn).gy;
+  let jy = gy - 621;
+  const r = jalCal(jy);
+  const jdn1f = g2d(gy, 3, r.march);
+  let k = jdn - jdn1f;
+  let jm;
+  let jd;
+  if (k >= 0) {
+    if (k <= 185) {
+      jm = 1 + div(k, 31);
+      jd = mod(k, 31) + 1;
+      return { jy, jm, jd };
+    }
+    k -= 186;
+  } else {
+    jy -= 1;
+    k += 179;
+    if (r.leap === 1) k += 1;
+  }
+  jm = 7 + div(k, 30);
+  jd = mod(k, 30) + 1;
+  return { jy, jm, jd };
+}
+function isLeapJalaliYear(jy) {
+  return jalCal(jy).leap === 0;
+}
+function jalaliMonthLength(jy, jm) {
+  if (jm <= 6) return 31;
+  if (jm <= 11) return 30;
+  return isLeapJalaliYear(jy) ? 30 : 29;
+}
+function gregorianToJalali(gy, gm, gd) {
+  return d2j(g2d(gy, gm, gd));
+}
+function jalaliToGregorian(jy, jm, jd) {
+  return d2g(j2d(jy, jm, jd));
+}
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+function isValidIsoDate(iso) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [gy, gm, gd] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(gy, gm - 1, gd));
+  return (
+    dt.getUTCFullYear() === gy &&
+    dt.getUTCMonth() + 1 === gm &&
+    dt.getUTCDate() === gd
+  );
+}
+function isoToJalali(iso) {
+  if (!isValidIsoDate(iso)) {
+    throw new Error(`Invalid ISO date: ${iso}`);
+  }
+  const [gy, gm, gd] = iso.split('-').map(Number);
+  return gregorianToJalali(gy, gm, gd);
+}
+function jalaliToIso(jy, jm, jd) {
+  const maxDay = jalaliMonthLength(jy, jm);
+  const clampedDay = Math.min(Math.max(1, jd), maxDay);
+  const { gy, gm, gd } = jalaliToGregorian(jy, jm, clampedDay);
+  return `${String(gy).padStart(4, '0')}-${pad2(gm)}-${pad2(gd)}`;
+}
+function isoToJalaliNumeric(iso) {
+  const { jy, jm, jd } = isoToJalali(iso);
+  return toPersianDigits(`${jy}/${pad2(jm)}/${pad2(jd)}`);
+}
+function isoToJalaliLong(iso) {
+  const { jy, jm, jd } = isoToJalali(iso);
+  return `${toPersianDigits(jd)} ${JALALI_MONTH_NAMES[jm - 1]} ${toPersianDigits(jy)}`;
+}
+function formatJalaliMonthLabel(jy, jm) {
+  return `${JALALI_MONTH_NAMES[jm - 1]} ${toPersianDigits(jy)}`;
+}
+function getJalaliMonthKey(iso) {
+  const { jy, jm } = isoToJalali(iso);
+  return `${jy}-${pad2(jm)}`;
+}
+function getLocalIsoDate(dateObj = new Date()) {
+  const y = dateObj.getFullYear();
+  const m = dateObj.getMonth() + 1;
+  const d = dateObj.getDate();
+  return `${String(y).padStart(4, '0')}-${pad2(m)}-${pad2(d)}`;
+}
+function getTodayIso() {
+  return getLocalIsoDate(new Date());
+}
+function getYesterdayIso() {
+  const dt = new Date();
+  dt.setDate(dt.getDate() - 1);
+  return getLocalIsoDate(dt);
+}
+
+// ===== accounting.js =====
+/**
+ * Pure accounting engine: exact integer Rial arithmetic, validation,
+ * balance derivation, duplicate detection, filtering, and daily/monthly reports.
+ */
+const CURRENCY_UNITS = {
+  TOMAN: 'TOMAN',
+  RIAL: 'RIAL',
+};
+const TX_TYPES = {
+  INCOME: 'INCOME',
+  EXPENSE: 'EXPENSE',
+};
+function unitLabel(unit) {
+  return unit === CURRENCY_UNITS.RIAL ? 'ریال' : 'تومان';
+}
+
+/**
+ * Parse user-entered numeric string in the active display unit into exact integer Rials.
+ * Supports Persian/Arabic digits and thousand separators.
+ * Returns null if invalid or non-positive (unless allowZero is true).
+ */
+function parseAmountToRial(rawInput, unit = CURRENCY_UNITS.TOMAN, { allowZero = false } = {}) {
+  const normalized = toEnglishDigits(String(rawInput ?? ''))
+    .replace(/[٬,\s_]/g, '')
+    .trim();
+
+  if (normalized === '') return null;
+  if (!/^\d+$/.test(normalized)) return null;
+
+  const numericValue = Number(normalized);
+  if (!Number.isSafeInteger(numericValue)) return null;
+  if (allowZero ? numericValue < 0 : numericValue <= 0) return null;
+
+  const rial = unit === CURRENCY_UNITS.TOMAN ? numericValue * 10 : numericValue;
+  if (!Number.isSafeInteger(rial)) return null;
+  return rial;
+}
+
+/**
+ * Convert stored integer Rial value into display value string (without separators) for edit inputs.
+ */
+function rialToInputValue(amountRial, unit = CURRENCY_UNITS.TOMAN) {
+  if (!Number.isSafeInteger(amountRial)) return '';
+  if (unit === CURRENCY_UNITS.RIAL) return String(amountRial);
+  // Exact integer Toman when divisible by 10, otherwise 1 decimal
+  if (amountRial % 10 === 0) return String(amountRial / 10);
+  return (amountRial / 10).toFixed(1);
+}
+
+/**
+ * Format integer Rial amount in the chosen display unit with Persian digits & thousand separators.
+ */
+function formatMoney(
+  amountRial,
+  unit = CURRENCY_UNITS.TOMAN,
+  { showUnit = true, signed = false } = {}
+) {
+  const safeVal = Number.isSafeInteger(amountRial) ? amountRial : 0;
+  const isNegative = safeVal < 0;
+  const absRial = Math.abs(safeVal);
+
+  let formattedNum;
+  if (unit === CURRENCY_UNITS.RIAL) {
+    formattedNum = absRial.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
+  } else {
+    const wholeToman = Math.floor(absRial / 10);
+    const remRial = absRial % 10;
+    const intPart = wholeToman.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
+    formattedNum = remRial === 0 ? intPart : `${intPart}.${remRial}`;
+  }
+
+  let prefix = '';
+  if (isNegative) {
+    prefix = '−';
+  } else if (signed && safeVal > 0) {
+    prefix = '+';
+  }
+
+  const persianNum = toPersianDigits(formattedNum);
+  return showUnit ? `${prefix}${persianNum} ${unitLabel(unit)}` : `${prefix}${persianNum}`;
+}
+function generateId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'tx-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+/**
+ * Validate and normalize a transaction record before persistence.
+ * Throws a descriptive Persian Error on any accounting invariant violation.
+ */
+function validateTransaction(tx) {
+  if (!tx || typeof tx !== 'object') {
+    throw new Error('ساختار تراکنش نامعتبر است.');
+  }
+  if (tx.type !== TX_TYPES.INCOME && tx.type !== TX_TYPES.EXPENSE) {
+    throw new Error('نوع تراکنش باید دریافت یا پرداخت باشد.');
+  }
+  if (!Number.isSafeInteger(tx.amountRial) || tx.amountRial <= 0) {
+    throw new Error('مبلغ تراکنش باید عدد صحیح مثبت باشد.');
+  }
+  if (!isValidIsoDate(tx.date)) {
+    throw new Error('تاریخ تراکنش نامعتبر است.');
+  }
+
+  const normalizedItems = [];
+  if (tx.type === TX_TYPES.EXPENSE && Array.isArray(tx.items) && tx.items.length > 0) {
+    let itemsSum = 0;
+    for (const item of tx.items) {
+      const name = String(item?.name ?? '').trim();
+      const amountRial = item?.amountRial;
+      if (!name) {
+        throw new Error('نام تمام اقلام خرید باید وارد شود.');
+      }
+      if (!Number.isSafeInteger(amountRial) || amountRial <= 0) {
+        throw new Error(`مبلغ قلم «${name}» باید عدد صحیح مثبت باشد.`);
+      }
+      itemsSum += amountRial;
+      normalizedItems.push({ name, amountRial });
+    }
+    if (itemsSum !== tx.amountRial) {
+      throw new Error('جمع مبلغ اقلام خرید با مبلغ کل تراکنش برابر نیست.');
+    }
+  }
+
+  if (tx.type === TX_TYPES.EXPENSE) {
+    const title = String(tx.title ?? '').trim();
+    const merchant = String(tx.merchantName ?? '').trim();
+    if (!title && !merchant && normalizedItems.length === 0) {
+      throw new Error('وارد کردن عنوان خرید یا نام فروشگاه الزامی است.');
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  return {
+    id: tx.id && typeof tx.id === 'string' ? tx.id : generateId(),
+    type: tx.type,
+    amountRial: tx.amountRial,
+    date: tx.date,
+    payerName: tx.type === TX_TYPES.INCOME ? String(tx.payerName ?? '').trim() : '',
+    referenceCode: tx.type === TX_TYPES.INCOME ? String(tx.referenceCode ?? '').trim() : '',
+    merchantName: tx.type === TX_TYPES.EXPENSE ? String(tx.merchantName ?? '').trim() : '',
+    title: tx.type === TX_TYPES.EXPENSE ? String(tx.title ?? '').trim() : '',
+    items: tx.type === TX_TYPES.EXPENSE ? normalizedItems : [],
+    notes: String(tx.notes ?? '').trim(),
+    idempotencyKey:
+      tx.idempotencyKey && typeof tx.idempotencyKey === 'string'
+        ? tx.idempotencyKey
+        : generateId(),
+    createdAt: tx.createdAt && typeof tx.createdAt === 'string' ? tx.createdAt : nowIso,
+    updatedAt: tx.updatedAt && typeof tx.updatedAt === 'string' ? tx.updatedAt : nowIso,
+  };
+}
+
+/**
+ * Core balance formula:
+ * currentBalanceRial = openingBalanceRial + totalIncomeRial - totalExpenseRial
+ */
+function computeSummary(openingBalanceRial, transactions) {
+  const opening = Number.isSafeInteger(openingBalanceRial) ? openingBalanceRial : 0;
+  let totalIncomeRial = 0;
+  let totalExpenseRial = 0;
+
+  for (const tx of transactions) {
+    if (tx.type === TX_TYPES.INCOME) {
+      totalIncomeRial += tx.amountRial;
+    } else if (tx.type === TX_TYPES.EXPENSE) {
+      totalExpenseRial += tx.amountRial;
+    }
+  }
+
+  const currentBalanceRial = opening + totalIncomeRial - totalExpenseRial;
+  return {
+    openingBalanceRial: opening,
+    totalIncomeRial,
+    totalExpenseRial,
+    currentBalanceRial,
+    transactionCount: transactions.length,
+  };
+}
+
+/**
+ * Sort transactions newest-first (for ledger & home views).
+ */
+function sortTransactionsNewestFirst(transactions) {
+  return [...transactions].sort((a, b) => {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return (b.createdAt || '').localeCompare(a.createdAt || '');
+  });
+}
+
+/**
+ * Sort transactions oldest-first (for running balance calculations).
+ */
+function sortTransactionsChronological(transactions) {
+  return [...transactions].sort((a, b) => {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    return (a.createdAt || '').localeCompare(b.createdAt || '');
+  });
+}
+
+/**
+ * Soft duplicate check: same type, amount, date, and main label (excluding self when editing).
+ */
+function findPotentialDuplicate(candidate, existingTransactions, excludeId = null) {
+  const norm = (s) => String(s ?? '').trim().toLowerCase();
+  return (
+    existingTransactions.find((tx) => {
+      if (excludeId && tx.id === excludeId) return false;
+      if (tx.type !== candidate.type) return false;
+      if (tx.amountRial !== candidate.amountRial) return false;
+      if (tx.date !== candidate.date) return false;
+      if (tx.type === TX_TYPES.INCOME) {
+        return (
+          norm(tx.payerName) === norm(candidate.payerName) &&
+          norm(tx.referenceCode) === norm(candidate.referenceCode)
+        );
+      }
+      return (
+        norm(tx.title) === norm(candidate.title) &&
+        norm(tx.merchantName) === norm(candidate.merchantName)
+      );
+    }) || null
+  );
+}
+
+/**
+ * Filter & search ledger transactions.
+ */
+function filterTransactions(
+  transactions,
+  { query = '', type = 'ALL', fromDate = '', toDate = '', unit = CURRENCY_UNITS.TOMAN } = {}
+) {
+  const q = toEnglishDigits(String(query ?? '')).trim().toLowerCase();
+  const qDigitsOnly = q.replace(/[٬,\s]/g, '');
+
+  const filtered = transactions.filter((tx) => {
+    if (type !== 'ALL' && tx.type !== type) return false;
+    if (fromDate && tx.date < fromDate) return false;
+    if (toDate && tx.date > toDate) return false;
+
+    if (!q) return true;
+
+    const searchableText = [
+      tx.payerName,
+      tx.referenceCode,
+      tx.merchantName,
+      tx.title,
+      tx.notes,
+      ...(tx.items || []).map((it) => it.name),
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    if (searchableText.includes(q)) return true;
+
+    if (qDigitsOnly && /^\d+$/.test(qDigitsOnly)) {
+      const rialStr = String(tx.amountRial);
+      const tomanStr = String(Math.floor(tx.amountRial / 10));
+      if (rialStr.includes(qDigitsOnly) || tomanStr.includes(qDigitsOnly)) {
+        return true;
+      }
+      if (unit === CURRENCY_UNITS.TOMAN && tomanStr === qDigitsOnly) return true;
+    }
+
+    return false;
+  });
+
+  return sortTransactionsNewestFirst(filtered);
+}
+
+/**
+ * Build daily report with cumulative closing balance at the end of each day.
+ * Returns periods sorted newest-first for UI display, while balances are computed chronologically.
+ */
+function buildDailyReport(openingBalanceRial, transactions) {
+  const opening = Number.isSafeInteger(openingBalanceRial) ? openingBalanceRial : 0;
+  const chrono = sortTransactionsChronological(transactions);
+  const map = new Map();
+
+  for (const tx of chrono) {
+    if (!map.has(tx.date)) {
+      map.set(tx.date, {
+        key: tx.date,
+        date: tx.date,
+        label: isoToJalaliLong(tx.date),
+        shortLabel: isoToJalaliNumeric(tx.date),
+        incomeRial: 0,
+        expenseRial: 0,
+        netRial: 0,
+        closingBalanceRial: 0,
+        transactions: [],
+      });
+    }
+    const bucket = map.get(tx.date);
+    if (tx.type === TX_TYPES.INCOME) {
+      bucket.incomeRial += tx.amountRial;
+    } else {
+      bucket.expenseRial += tx.amountRial;
+    }
+    bucket.transactions.push(tx);
+  }
+
+  let runningBalance = opening;
+  const periods = [];
+  for (const bucket of map.values()) {
+    bucket.netRial = bucket.incomeRial - bucket.expenseRial;
+    runningBalance += bucket.netRial;
+    bucket.closingBalanceRial = runningBalance;
+    bucket.transactions = sortTransactionsNewestFirst(bucket.transactions);
+    periods.push(bucket);
+  }
+
+  return periods.reverse();
+}
+
+/**
+ * Build Jalali monthly report with cumulative closing balance at the end of each Shamsi month.
+ */
+function buildMonthlyReport(openingBalanceRial, transactions) {
+  const opening = Number.isSafeInteger(openingBalanceRial) ? openingBalanceRial : 0;
+  const chrono = sortTransactionsChronological(transactions);
+  const map = new Map();
+
+  for (const tx of chrono) {
+    const monthKey = getJalaliMonthKey(tx.date);
+    if (!map.has(monthKey)) {
+      const { jy, jm } = isoToJalali(tx.date);
+      map.set(monthKey, {
+        key: monthKey,
+        jalaliYear: jy,
+        jalaliMonth: jm,
+        label: formatJalaliMonthLabel(jy, jm),
+        incomeRial: 0,
+        expenseRial: 0,
+        netRial: 0,
+        closingBalanceRial: 0,
+        transactions: [],
+      });
+    }
+    const bucket = map.get(monthKey);
+    if (tx.type === TX_TYPES.INCOME) {
+      bucket.incomeRial += tx.amountRial;
+    } else {
+      bucket.expenseRial += tx.amountRial;
+    }
+    bucket.transactions.push(tx);
+  }
+
+  let runningBalance = opening;
+  const periods = [];
+  for (const bucket of map.values()) {
+    bucket.netRial = bucket.incomeRial - bucket.expenseRial;
+    runningBalance += bucket.netRial;
+    bucket.closingBalanceRial = runningBalance;
+    bucket.transactions = sortTransactionsNewestFirst(bucket.transactions);
+    periods.push(bucket);
+  }
+
+  return periods.reverse();
+}
+
+// ===== backup.js =====
+/**
+ * Backup & restore serialization with strict schema & integrity verification.
+ */
+const BACKUP_APP_ID = 'hesabdar-personal-pwa';
+const BACKUP_SCHEMA_VERSION = 1;
+
+/**
+ * Deterministic 32-bit FNV-1a hex digest for offline integrity checking
+ * (works synchronously in both browser and Node without WebCrypto restrictions).
+ */
+function computeIntegrityDigest(settings, transactions) {
+  const canonical = JSON.stringify({
+    openingBalanceRial: settings.openingBalanceRial,
+    displayUnit: settings.displayUnit,
+    transactions: [...transactions]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((t) => ({
+        id: t.id,
+        type: t.type,
+        amountRial: t.amountRial,
+        date: t.date,
+        payerName: t.payerName,
+        referenceCode: t.referenceCode,
+        merchantName: t.merchantName,
+        title: t.title,
+        items: t.items,
+        notes: t.notes,
+      })),
+  });
+
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < canonical.length; i += 1) {
+    hash ^= canonical.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+function createBackupPayload(settings, transactions) {
+  const cleanSettings = {
+    openingBalanceRial: Number.isSafeInteger(settings?.openingBalanceRial)
+      ? settings.openingBalanceRial
+      : 0,
+    displayUnit:
+      settings?.displayUnit === CURRENCY_UNITS.RIAL
+        ? CURRENCY_UNITS.RIAL
+        : CURRENCY_UNITS.TOMAN,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+  };
+
+  const validatedTxs = transactions.map((t) => validateTransaction(t));
+  const summary = computeSummary(cleanSettings.openingBalanceRial, validatedTxs);
+  const digest = computeIntegrityDigest(cleanSettings, validatedTxs);
+
+  return {
+    app: BACKUP_APP_ID,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    settings: cleanSettings,
+    transactions: validatedTxs,
+    integrity: {
+      count: validatedTxs.length,
+      openingBalanceRial: summary.openingBalanceRial,
+      totalIncomeRial: summary.totalIncomeRial,
+      totalExpenseRial: summary.totalExpenseRial,
+      closingBalanceRial: summary.currentBalanceRial,
+      digest,
+    },
+  };
+}
+
+/**
+ * Parse and strictly validate a backup JSON string or object.
+ * Throws a Persian Error if anything is malformed, tampered, or inconsistent.
+ */
+function validateBackupPayload(input) {
+  let data;
+  if (typeof input === 'string') {
+    try {
+      data = JSON.parse(input);
+    } catch {
+      throw new Error('فایل پشتیبان ساختار JSON معتبر ندارد.');
+    }
+  } else {
+    data = input;
+  }
+
+  if (!data || typeof data !== 'object') {
+    throw new Error('محتوای فایل پشتیبان نامعتبر است.');
+  }
+  if (data.app !== BACKUP_APP_ID) {
+    throw new Error('این فایل متعلق به نرم‌افزار حسابدار شخصی نیست.');
+  }
+  if (data.schemaVersion !== BACKUP_SCHEMA_VERSION) {
+    throw new Error('نسخه فایل پشتیبان با این نسخه نرم‌افزار سازگار نیست.');
+  }
+  if (!data.settings || !Number.isSafeInteger(data.settings.openingBalanceRial)) {
+    throw new Error('موجودی اولیه در فایل پشتیبان نامعتبر است.');
+  }
+  if (
+    data.settings.displayUnit !== CURRENCY_UNITS.TOMAN &&
+    data.settings.displayUnit !== CURRENCY_UNITS.RIAL
+  ) {
+    throw new Error('واحد پول در فایل پشتیبان نامعتبر است.');
+  }
+  if (!Array.isArray(data.transactions)) {
+    throw new Error('فهرست تراکنش‌ها در فایل پشتیبان نامعتبر است.');
+  }
+
+  const seenIds = new Set();
+  const seenKeys = new Set();
+  const validatedTxs = [];
+
+  for (const rawTx of data.transactions) {
+    const cleanTx = validateTransaction(rawTx);
+    if (seenIds.has(cleanTx.id)) {
+      throw new Error('شناسه تراکنش تکراری در فایل پشتیبان وجود دارد.');
+    }
+    seenIds.add(cleanTx.id);
+    if (seenKeys.has(cleanTx.idempotencyKey)) {
+      cleanTx.idempotencyKey = `${cleanTx.id}-restored`;
+    }
+    seenKeys.add(cleanTx.idempotencyKey);
+    validatedTxs.push(cleanTx);
+  }
+
+  const cleanSettings = {
+    openingBalanceRial: data.settings.openingBalanceRial,
+    displayUnit: data.settings.displayUnit,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+  };
+
+  const summary = computeSummary(cleanSettings.openingBalanceRial, validatedTxs);
+  const expectedDigest = computeIntegrityDigest(cleanSettings, validatedTxs);
+
+  if (data.integrity) {
+    if (
+      data.integrity.count !== validatedTxs.length ||
+      data.integrity.totalIncomeRial !== summary.totalIncomeRial ||
+      data.integrity.totalExpenseRial !== summary.totalExpenseRial ||
+      data.integrity.closingBalanceRial !== summary.currentBalanceRial ||
+      data.integrity.digest !== expectedDigest
+    ) {
+      throw new Error('کنترل صحت فایل پشتیبان ناموفق بود؛ فایل ممکن است آسیب دیده یا دستکاری شده باشد.');
+    }
+  }
+
+  return {
+    settings: cleanSettings,
+    transactions: validatedTxs,
+    summary,
+  };
+}
+
+// ===== db.js =====
+/**
+ * IndexedDB storage layer with strict transactional integrity,
+ * idempotency enforcement, and atomic backup restore.
+ */
+const DB_NAME = 'PersonalAccountingDB';
+const DB_VERSION = 1;
+const STORE_SETTINGS = 'settings';
+const STORE_TRANSACTIONS = 'transactions';
+
+const DEFAULT_SETTINGS = {
+  openingBalanceRial: 0,
+  displayUnit: CURRENCY_UNITS.TOMAN,
+  schemaVersion: 1,
+};
+
+function requestToPromise(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('خطا در پایگاه‌داده محلی.'));
+  });
+}
+
+function transactionDone(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('تراکنش پایگاه‌داده ناموفق بود.'));
+    tx.onabort = () => reject(tx.error || new Error('تراکنش پایگاه‌داده لغو شد.'));
+  });
+}
+class AccountingDB {
+  constructor(idbFactory = null, dbName = DB_NAME) {
+    this.idbFactory = idbFactory || (typeof indexedDB !== 'undefined' ? indexedDB : null);
+    this.dbName = dbName;
+    this.db = null;
+  }
+
+  async open() {
+    if (this.db) return this.db;
+    if (!this.idbFactory) {
+      throw new Error('مرورگر شما از IndexedDB پشتیبانی نمی‌کند.');
+    }
+
+    this.db = await new Promise((resolve, reject) => {
+      const req = this.idbFactory.open(this.dbName, DB_VERSION);
+
+      req.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        if (!db.objectStoreNames.contains(STORE_SETTINGS)) {
+          db.createObjectStore(STORE_SETTINGS, { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains(STORE_TRANSACTIONS)) {
+          const store = db.createObjectStore(STORE_TRANSACTIONS, { keyPath: 'id' });
+          store.createIndex('date', 'date', { unique: false });
+          store.createIndex('type', 'type', { unique: false });
+          store.createIndex('createdAt', 'createdAt', { unique: false });
+          store.createIndex('idempotencyKey', 'idempotencyKey', { unique: true });
+        }
+      };
+
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('خطا در باز کردن پایگاه‌داده.'));
+    });
+
+    return this.db;
+  }
+
+  close() {
+    if (this.db) {
+      this.db.close();
+      this.db = null;
+    }
+  }
+
+  async getSettings() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_SETTINGS, 'readonly');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE_SETTINGS);
+    const rows = await requestToPromise(store.getAll());
+    await done;
+
+    const result = { ...DEFAULT_SETTINGS };
+    for (const row of rows) {
+      if (row.key === 'openingBalanceRial' && Number.isSafeInteger(row.value)) {
+        result.openingBalanceRial = row.value;
+      } else if (
+        row.key === 'displayUnit' &&
+        (row.value === CURRENCY_UNITS.TOMAN || row.value === CURRENCY_UNITS.RIAL)
+      ) {
+        result.displayUnit = row.value;
+      } else if (row.key === 'schemaVersion' && Number.isSafeInteger(row.value)) {
+        result.schemaVersion = row.value;
+      }
+    }
+    return result;
+  }
+
+  async saveSettings(partial) {
+    const current = await this.getSettings();
+    const next = { ...current, ...partial };
+    if (!Number.isSafeInteger(next.openingBalanceRial)) {
+      throw new Error('موجودی اولیه باید عدد صحیح باشد.');
+    }
+    if (
+      next.displayUnit !== CURRENCY_UNITS.TOMAN &&
+      next.displayUnit !== CURRENCY_UNITS.RIAL
+    ) {
+      throw new Error('واحد پول نامعتبر است.');
+    }
+
+    const db = await this.open();
+    const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE_SETTINGS);
+    store.put({ key: 'openingBalanceRial', value: next.openingBalanceRial });
+    store.put({ key: 'displayUnit', value: next.displayUnit });
+    store.put({ key: 'schemaVersion', value: next.schemaVersion || 1 });
+    await done;
+    return next;
+  }
+
+  async getAllTransactions() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_TRANSACTIONS, 'readonly');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE_TRANSACTIONS);
+    const rows = await requestToPromise(store.getAll());
+    await done;
+    return rows;
+  }
+
+  async addTransaction(rawTx) {
+    const cleanTx = validateTransaction(rawTx);
+    const db = await this.open();
+    const tx = db.transaction(STORE_TRANSACTIONS, 'readwrite');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE_TRANSACTIONS);
+
+    try {
+      await requestToPromise(store.add(cleanTx));
+      await done;
+      return cleanTx;
+    } catch (err) {
+      done.catch(() => {});
+      if (err && err.name === 'ConstraintError') {
+        throw new Error('این تراکنش قبلاً ثبت شده است و از ثبت تکراری جلوگیری شد.');
+      }
+      throw err;
+    }
+  }
+
+  async updateTransaction(rawTx) {
+    if (!rawTx?.id) {
+      throw new Error('شناسه تراکنش برای ویرایش مشخص نیست.');
+    }
+    const cleanTx = validateTransaction({
+      ...rawTx,
+      updatedAt: new Date().toISOString(),
+    });
+    const db = await this.open();
+    const tx = db.transaction(STORE_TRANSACTIONS, 'readwrite');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE_TRANSACTIONS);
+    const existing = await requestToPromise(store.get(cleanTx.id));
+    if (!existing) {
+      done.catch(() => {});
+      throw new Error('تراکنش مورد نظر برای ویرایش یافت نشد.');
+    }
+    cleanTx.createdAt = existing.createdAt;
+    cleanTx.idempotencyKey = existing.idempotencyKey;
+    await requestToPromise(store.put(cleanTx));
+    await done;
+    return cleanTx;
+  }
+
+  async deleteTransaction(id) {
+    const db = await this.open();
+    const tx = db.transaction(STORE_TRANSACTIONS, 'readwrite');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE_TRANSACTIONS);
+    await requestToPromise(store.delete(id));
+    await done;
+  }
+
+  /**
+   * Atomically replaces all settings and transactions in a single IndexedDB transaction.
+   * If any record fails validation, nothing is modified.
+   */
+  async replaceAllAtomic(settings, transactions) {
+    if (!Number.isSafeInteger(settings?.openingBalanceRial)) {
+      throw new Error('موجودی اولیه نامعتبر است.');
+    }
+    const validatedTxs = transactions.map((t) => validateTransaction(t));
+
+    const db = await this.open();
+    const tx = db.transaction([STORE_SETTINGS, STORE_TRANSACTIONS], 'readwrite');
+    const done = transactionDone(tx);
+    const settingsStore = tx.objectStore(STORE_SETTINGS);
+    const txStore = tx.objectStore(STORE_TRANSACTIONS);
+
+    settingsStore.clear();
+    settingsStore.put({ key: 'openingBalanceRial', value: settings.openingBalanceRial });
+    settingsStore.put({
+      key: 'displayUnit',
+      value:
+        settings.displayUnit === CURRENCY_UNITS.RIAL
+          ? CURRENCY_UNITS.RIAL
+          : CURRENCY_UNITS.TOMAN,
+    });
+    settingsStore.put({ key: 'schemaVersion', value: settings.schemaVersion || 1 });
+
+    txStore.clear();
+    for (const item of validatedTxs) {
+      txStore.add(item);
+    }
+
+    await done;
+  }
+}
+
+// ===== app.js =====
+/**
+ * Main UI controller for Hesabdar Personal Accounting PWA.
+ */
+
+
+
+
+const db = new AccountingDB();
+
+const state = {
+  settings: {
+    openingBalanceRial: 0,
+    displayUnit: CURRENCY_UNITS.TOMAN,
+    schemaVersion: 1,
+  },
+  transactions: [],
+  activeTab: 'home',
+  ledgerFilterType: 'ALL',
+  ledgerQuery: '',
+  ledgerFromDate: '',
+  ledgerToDate: '',
+  reportMode: 'daily',
+  selectedTxId: null,
+  isSubmitting: false,
+  deferredInstallPrompt: null,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+let toastTimer = null;
+function showToast(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function openModal(id) {
+  const el = $(id);
+  if (el) el.classList.add('open');
+}
+
+function closeModal(id) {
+  const el = $(id);
+  if (el) el.classList.remove('open');
+}
+
+function showConfirm({ title, message, okText = 'تأیید', danger = true }) {
+  return new Promise((resolve) => {
+    $('confirm-title').textContent = title;
+    $('confirm-message').textContent = message;
+    const okBtn = $('confirm-ok-btn');
+    const cancelBtn = $('confirm-cancel-btn');
+    okBtn.textContent = okText;
+    okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+
+    const cleanup = (result) => {
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+      closeModal('modal-confirm');
+      resolve(result);
+    };
+
+    okBtn.onclick = () => cleanup(true);
+    cancelBtn.onclick = () => cleanup(false);
+    openModal('modal-confirm');
+  });
+}
+
+/* ==================== SHAMSI DATE PICKER ==================== */
+function populateYearSelect(selectEl, selectedYear) {
+  const currentYear = isoToJalali(getTodayIso()).jy;
+  const start = Math.min(currentYear - 4, selectedYear - 1);
+  const end = Math.max(currentYear + 2, selectedYear + 1);
+  selectEl.innerHTML = '';
+  for (let y = end; y >= start; y -= 1) {
+    const opt = document.createElement('option');
+    opt.value = String(y);
+    opt.textContent = toPersianDigits(y);
+    if (y === selectedYear) opt.selected = true;
+    selectEl.appendChild(opt);
+  }
+}
+
+function populateMonthSelect(selectEl, selectedMonth) {
+  selectEl.innerHTML = '';
+  JALALI_MONTH_NAMES.forEach((name, idx) => {
+    const m = idx + 1;
+    const opt = document.createElement('option');
+    opt.value = String(m);
+    opt.textContent = name;
+    if (m === selectedMonth) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+}
+
+function populateDaySelect(selectEl, jy, jm, selectedDay) {
+  const maxDay = jalaliMonthLength(jy, jm);
+  const safeDay = Math.min(Math.max(1, selectedDay), maxDay);
+  selectEl.innerHTML = '';
+  for (let d = 1; d <= maxDay; d += 1) {
+    const opt = document.createElement('option');
+    opt.value = String(d);
+    opt.textContent = toPersianDigits(d);
+    if (d === safeDay) opt.selected = true;
+    selectEl.appendChild(opt);
+  }
+}
+
+function setFormDateFromIso(isoDate) {
+  const { jy, jm, jd } = isoToJalali(isoDate);
+  populateYearSelect($('tx-j-year'), jy);
+  populateMonthSelect($('tx-j-month'), jm);
+  populateDaySelect($('tx-j-day'), jy, jm, jd);
+}
+
+function getFormDateIso() {
+  const jy = Number($('tx-j-year').value);
+  const jm = Number($('tx-j-month').value);
+  const jd = Number($('tx-j-day').value);
+  return jalaliToIso(jy, jm, jd);
+}
+
+/* ==================== RENDERING ==================== */
+function getTxPrimaryTitle(tx) {
+  if (tx.type === TX_TYPES.INCOME) {
+    return tx.payerName ? `دنگ دریافتی از ${tx.payerName}` : 'دریافت دنگ';
+  }
+  if (tx.title) return tx.title;
+  if (tx.merchantName) return `خرید از ${tx.merchantName}`;
+  if (tx.items && tx.items.length > 0) return tx.items[0].name;
+  return 'خرید و پرداخت';
+}
+
+function createTxCardElement(tx) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  const isIncome = tx.type === TX_TYPES.INCOME;
+  btn.className = `tx-card ${isIncome ? 'income' : 'expense'}`;
+
+  const subParts = [isoToJalaliNumeric(tx.date)];
+  if (isIncome && tx.referenceCode) {
+    subParts.push(`شناسه: ${tx.referenceCode}`);
+  }
+  if (!isIncome && tx.merchantName) {
+    subParts.push(tx.merchantName);
+  }
+  if (!isIncome && tx.items && tx.items.length > 0) {
+    subParts.push(`${toPersianDigits(tx.items.length)} قلم کالا`);
+  }
+
+  btn.innerHTML = `
+    <div class="tx-info">
+      <div class="tx-title">${escapeHtml(getTxPrimaryTitle(tx))}</div>
+      <div class="tx-meta">${subParts.map((p) => `<span>${escapeHtml(p)}</span>`).join('')}</div>
+    </div>
+    <div class="tx-amount ${isIncome ? 'income' : 'expense'}">
+      ${escapeHtml(
+        formatMoney(isIncome ? tx.amountRial : -tx.amountRial, state.settings.displayUnit, {
+          signed: true,
+        })
+      )}
+    </div>
+  `;
+
+  btn.addEventListener('click', () => openTxDetailModal(tx.id));
+  return btn;
+}
+
+function renderHeaderAndUnits() {
+  const u = state.settings.displayUnit;
+  const label = unitLabel(u);
+  $('today-shamsi-label').textContent = `امروز ${isoToJalaliLong(getTodayIso())}`;
+  $('header-unit-toggle').textContent = `واحد: ${label}`;
+  document.querySelectorAll('.active-unit-text').forEach((el) => {
+    el.textContent = label;
+  });
+
+  $('btn-unit-toman').className =
+    u === CURRENCY_UNITS.TOMAN ? 'btn btn-primary' : 'btn btn-secondary';
+  $('btn-unit-rial').className =
+    u === CURRENCY_UNITS.RIAL ? 'btn btn-primary' : 'btn btn-secondary';
+}
+
+function renderHome() {
+  const unit = state.settings.displayUnit;
+  const summary = computeSummary(state.settings.openingBalanceRial, state.transactions);
+
+  $('summary-current-balance').textContent = formatMoney(summary.currentBalanceRial, unit);
+  $('summary-opening-balance').textContent = formatMoney(summary.openingBalanceRial, unit);
+  $('summary-total-income').textContent = formatMoney(summary.totalIncomeRial, unit);
+  $('summary-total-expense').textContent = formatMoney(summary.totalExpenseRial, unit);
+
+  const heroCard = $('balance-hero-card');
+  const badge = $('balance-status-badge');
+  if (summary.currentBalanceRial < 0) {
+    heroCard.classList.add('negative');
+    badge.textContent = 'هشدار: مانده منفی';
+  } else {
+    heroCard.classList.remove('negative');
+    badge.textContent =
+      summary.currentBalanceRial === 0 ? 'مانده صفر' : 'موجودی مثبت';
+  }
+
+  const recentWrap = $('home-recent-list');
+  recentWrap.innerHTML = '';
+  const recent = sortTransactionsNewestFirst(state.transactions).slice(0, 5);
+  if (recent.length === 0) {
+    recentWrap.innerHTML =
+      '<div class="empty-state">هنوز تراکنشی ثبت نشده است. از دکمه‌های بالا برای ثبت اولین دریافت یا خرید استفاده کنید.</div>';
+    return;
+  }
+  recent.forEach((tx) => recentWrap.appendChild(createTxCardElement(tx)));
+}
+
+function populateLedgerDateFilterOptions() {
+  const uniqueDates = [...new Set(state.transactions.map((t) => t.date))].sort();
+  const fromSelect = $('filter-from-date');
+  const toSelect = $('filter-to-date');
+
+  const fill = (selectEl, currentVal, placeholder) => {
+    selectEl.innerHTML = '';
+    const emptyOpt = document.createElement('option');
+    emptyOpt.value = '';
+    emptyOpt.textContent = placeholder;
+    selectEl.appendChild(emptyOpt);
+    uniqueDates.forEach((iso) => {
+      const opt = document.createElement('option');
+      opt.value = iso;
+      opt.textContent = isoToJalaliNumeric(iso);
+      if (iso === currentVal) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+  };
+
+  fill(fromSelect, state.ledgerFromDate, 'همه تاریخ‌ها');
+  fill(toSelect, state.ledgerToDate, 'همه تاریخ‌ها');
+}
+
+function renderLedger() {
+  populateLedgerDateFilterOptions();
+  const list = filterTransactions(state.transactions, {
+    query: state.ledgerQuery,
+    type: state.ledgerFilterType,
+    fromDate: state.ledgerFromDate,
+    toDate: state.ledgerToDate,
+    unit: state.settings.displayUnit,
+  });
+
+  $('ledger-count-label').textContent = `${toPersianDigits(list.length)} مورد`;
+  const container = $('ledger-list');
+  container.innerHTML = '';
+
+  if (list.length === 0) {
+    container.innerHTML =
+      '<div class="empty-state">تراکنشی مطابق جست‌وجو یا فیلتر انتخاب‌شده یافت نشد.</div>';
+    return;
+  }
+
+  list.forEach((tx) => container.appendChild(createTxCardElement(tx)));
+}
+
+function renderReports() {
+  const unit = state.settings.displayUnit;
+  const container = $('reports-container');
+  container.innerHTML = '';
+
+  const periods =
+    state.reportMode === 'daily'
+      ? buildDailyReport(state.settings.openingBalanceRial, state.transactions)
+      : buildMonthlyReport(state.settings.openingBalanceRial, state.transactions);
+
+  if (periods.length === 0) {
+    container.innerHTML =
+      '<div class="empty-state">برای نمایش گزارش، ابتدا حداقل یک تراکنش ثبت کنید.</div>';
+    return;
+  }
+
+  periods.forEach((period) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'report-card';
+    card.innerHTML = `
+      <div class="report-card-head">
+        <span class="report-period">${escapeHtml(period.label)}</span>
+        <span class="report-count">${toPersianDigits(period.transactions.length)} تراکنش</span>
+      </div>
+      <div class="report-grid">
+        <div class="report-metric">
+          <span>دریافت‌ها</span>
+          <strong class="text-income">${escapeHtml(formatMoney(period.incomeRial, unit, { showUnit: false }))}</strong>
+        </div>
+        <div class="report-metric">
+          <span>پرداخت‌ها</span>
+          <strong class="text-expense">${escapeHtml(formatMoney(period.expenseRial, unit, { showUnit: false }))}</strong>
+        </div>
+        <div class="report-metric">
+          <span>مانده پایان دوره</span>
+          <strong class="${period.closingBalanceRial < 0 ? 'text-expense' : 'text-primary'}">
+            ${escapeHtml(formatMoney(period.closingBalanceRial, unit, { showUnit: false }))}
+          </strong>
+        </div>
+      </div>
+    `;
+    card.addEventListener('click', () => openReportPeriodModal(period));
+    container.appendChild(card);
+  });
+}
+
+function renderSettings() {
+  const input = $('input-opening-balance');
+  input.value = rialToInputValue(
+    state.settings.openingBalanceRial,
+    state.settings.displayUnit
+  );
+  updateOpeningBalancePreview();
+}
+
+function updateOpeningBalancePreview() {
+  const raw = $('input-opening-balance').value;
+  const parsed = parseAmountToRial(raw, state.settings.displayUnit, { allowZero: true });
+  $('opening-balance-preview').textContent =
+    parsed !== null ? `معادل: ${formatMoney(parsed, state.settings.displayUnit)}` : '';
+}
+
+function renderAll() {
+  renderHeaderAndUnits();
+  renderHome();
+  renderLedger();
+  renderReports();
+  renderSettings();
+}
+
+async function reloadFromDB() {
+  const [settings, transactions] = await Promise.all([
+    db.getSettings(),
+    db.getAllTransactions(),
+  ]);
+  state.settings = settings;
+  state.transactions = transactions;
+  renderAll();
+}
+
+/* ==================== MODALS & FORMS ==================== */
+function setFormError(msg) {
+  const box = $('tx-form-error');
+  if (!msg) {
+    box.style.display = 'none';
+    box.textContent = '';
+  } else {
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+}
+
+function updateTxAmountPreview() {
+  const parsed = parseAmountToRial($('tx-amount').value, state.settings.displayUnit);
+  $('tx-amount-preview').textContent =
+    parsed !== null ? `معادل: ${formatMoney(parsed, state.settings.displayUnit)}` : '';
+}
+
+function syncMultiItemsTotal() {
+  const isMulti = $('tx-multi-item-checkbox').checked;
+  if (!isMulti) return;
+  const rows = $('items-container').querySelectorAll('.item-row');
+  let totalRial = 0;
+  rows.forEach((row) => {
+    const val = row.querySelector('.item-amount-input').value;
+    const rial = parseAmountToRial(val, state.settings.displayUnit);
+    if (rial !== null) totalRial += rial;
+  });
+  $('tx-amount').value =
+    totalRial > 0 ? rialToInputValue(totalRial, state.settings.displayUnit) : '';
+  updateTxAmountPreview();
+}
+
+function addItemRow(name = '', amountRial = null) {
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  const amountVal =
+    amountRial !== null ? rialToInputValue(amountRial, state.settings.displayUnit) : '';
+  row.innerHTML = `
+    <input type="text" class="field-input item-name-input" placeholder="نام کالا" value="${escapeHtml(name)}" />
+    <input type="text" inputmode="numeric" class="field-input item-amount-input" placeholder="مبلغ (${escapeHtml(unitLabel(state.settings.displayUnit))})" value="${escapeHtml(amountVal)}" />
+    <button type="button" class="remove-item-btn" aria-label="حذف قلم">×</button>
+  `;
+  row.querySelector('.item-amount-input').addEventListener('input', syncMultiItemsTotal);
+  row.querySelector('.remove-item-btn').addEventListener('click', () => {
+    row.remove();
+    syncMultiItemsTotal();
+  });
+  $('items-container').appendChild(row);
+}
+
+function toggleMultiItemMode(enabled, existingItems = []) {
+  $('tx-multi-item-checkbox').checked = enabled;
+  $('multi-items-section').style.display = enabled ? 'block' : 'none';
+  $('tx-amount').readOnly = enabled;
+  $('tx-amount').style.background = enabled ? 'var(--surface-alt)' : 'var(--surface)';
+
+  const container = $('items-container');
+  container.innerHTML = '';
+  if (enabled) {
+    if (existingItems.length > 0) {
+      existingItems.forEach((it) => addItemRow(it.name, it.amountRial));
+    } else {
+      addItemRow();
+      addItemRow();
+    }
+    syncMultiItemsTotal();
+  }
+}
+
+function openTxForm(type, existingTx = null) {
+  setFormError('');
+  const isEdit = Boolean(existingTx);
+  const isIncome = type === TX_TYPES.INCOME;
+
+  $('tx-id').value = isEdit ? existingTx.id : '';
+  $('tx-type').value = type;
+  $('tx-idempotency-key').value = isEdit ? existingTx.idempotencyKey : generateId();
+
+  $('tx-form-title').textContent = isEdit
+    ? isIncome
+      ? 'ویرایش دریافت دنگ'
+      : 'ویرایش خرید و پرداخت'
+    : isIncome
+      ? 'ثبت دریافت دنگ'
+      : 'ثبت خرید و پرداخت';
+
+  $('tx-submit-btn').textContent = isEdit ? 'ذخیره تغییرات' : isIncome ? 'ثبت دریافت' : 'ثبت خرید';
+  $('tx-submit-btn').className = isIncome
+    ? 'btn btn-income btn-full'
+    : 'btn btn-danger btn-full';
+
+  $('income-fields').style.display = isIncome ? 'block' : 'none';
+  $('expense-fields').style.display = isIncome ? 'none' : 'block';
+  $('multi-item-toggle-wrap').style.display = isIncome ? 'none' : 'flex';
+
+  $('tx-amount').value = isEdit
+    ? rialToInputValue(existingTx.amountRial, state.settings.displayUnit)
+    : '';
+  $('tx-payer-name').value = isEdit ? existingTx.payerName || '' : '';
+  $('tx-ref-code').value = isEdit ? existingTx.referenceCode || '' : '';
+  $('tx-title').value = isEdit ? existingTx.title || '' : '';
+  $('tx-merchant').value = isEdit ? existingTx.merchantName || '' : '';
+  $('tx-notes').value = isEdit ? existingTx.notes || '' : '';
+
+  setFormDateFromIso(isEdit ? existingTx.date : getTodayIso());
+
+  if (!isIncome) {
+    const hasItems = isEdit && Array.isArray(existingTx.items) && existingTx.items.length > 0;
+    toggleMultiItemMode(hasItems, hasItems ? existingTx.items : []);
+  } else {
+    toggleMultiItemMode(false);
+  }
+
+  updateTxAmountPreview();
+  openModal('modal-tx-form');
+}
+
+function openTxDetailModal(txId) {
+  const tx = state.transactions.find((t) => t.id === txId);
+  if (!tx) return;
+  state.selectedTxId = tx.id;
+  const unit = state.settings.displayUnit;
+  const isIncome = tx.type === TX_TYPES.INCOME;
+
+  const rows = [
+    ['نوع تراکنش', isIncome ? 'دریافت دنگ' : 'خرید و پرداخت'],
+    ['مبلغ', formatMoney(tx.amountRial, unit)],
+    ['تاریخ', `${isoToJalaliLong(tx.date)} (${isoToJalaliNumeric(tx.date)})`],
+  ];
+
+  if (isIncome) {
+    if (tx.payerName) rows.push(['پرداخت‌کننده', tx.payerName]);
+    if (tx.referenceCode) rows.push(['شماره / شناسه تراکنش', tx.referenceCode]);
+  } else {
+    if (tx.title) rows.push(['عنوان خرید', tx.title]);
+    if (tx.merchantName) rows.push(['فروشگاه / دریافت‌کننده', tx.merchantName]);
+  }
+  if (tx.notes) rows.push(['توضیحات', tx.notes]);
+
+  let html = rows
+    .map(
+      ([k, v]) => `
+        <div class="detail-row">
+          <span class="detail-key">${escapeHtml(k)}</span>
+          <span class="detail-val">${escapeHtml(v)}</span>
+        </div>
+      `
+    )
+    .join('');
+
+  if (!isIncome && tx.items && tx.items.length > 0) {
+    html += `
+      <div style="margin-top:12px; background:var(--surface-alt); padding:10px 12px; border-radius:10px;">
+        <div style="font-weight:800; font-size:13px; margin-bottom:6px;">ریز اقلام خرید</div>
+        ${tx.items
+          .map(
+            (it) => `
+              <div class="detail-row" style="padding:6px 0;">
+                <span>${escapeHtml(it.name)}</span>
+                <strong>${escapeHtml(formatMoney(it.amountRial, unit))}</strong>
+              </div>
+            `
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  $('tx-detail-body').innerHTML = html;
+  openModal('modal-tx-detail');
+}
+
+function openReportPeriodModal(period) {
+  const unit = state.settings.displayUnit;
+  $('report-detail-title').textContent = `جزئیات ${period.label}`;
+  $('report-detail-summary').innerHTML = `
+    <div class="report-grid">
+      <div class="report-metric">
+        <span>کل دریافت‌ها</span>
+        <strong class="text-income">${escapeHtml(formatMoney(period.incomeRial, unit))}</strong>
+      </div>
+      <div class="report-metric">
+        <span>کل پرداخت‌ها</span>
+        <strong class="text-expense">${escapeHtml(formatMoney(period.expenseRial, unit))}</strong>
+      </div>
+      <div class="report-metric">
+        <span>مانده پایان دوره</span>
+        <strong class="${period.closingBalanceRial < 0 ? 'text-expense' : 'text-primary'}">
+          ${escapeHtml(formatMoney(period.closingBalanceRial, unit))}
+        </strong>
+      </div>
+    </div>
+  `;
+
+  const listWrap = $('report-detail-list');
+  listWrap.innerHTML = '';
+  period.transactions.forEach((tx) => {
+    const card = createTxCardElement(tx);
+    card.addEventListener('click', () => closeModal('modal-report-detail'), true);
+    listWrap.appendChild(card);
+  });
+
+  openModal('modal-report-detail');
+}
+
+/* ==================== FORM SUBMISSION ==================== */
+async function handleTxFormSubmit(event) {
+  event.preventDefault();
+  if (state.isSubmitting) return;
+  setFormError('');
+
+  const id = $('tx-id').value;
+  const isEdit = Boolean(id);
+  const type = $('tx-type').value;
+  const isIncome = type === TX_TYPES.INCOME;
+  const unit = state.settings.displayUnit;
+  const date = getFormDateIso();
+
+  let items = [];
+  let amountRial = null;
+
+  if (!isIncome && $('tx-multi-item-checkbox').checked) {
+    const rows = [...$('items-container').querySelectorAll('.item-row')];
+    if (rows.length === 0) {
+      setFormError('در حالت چندقلمی، حداقل یک کالا باید اضافه شود.');
+      return;
+    }
+    let sum = 0;
+    for (const row of rows) {
+      const name = row.querySelector('.item-name-input').value.trim();
+      const rawAmt = row.querySelector('.item-amount-input').value;
+      const rial = parseAmountToRial(rawAmt, unit);
+      if (!name || rial === null) {
+        setFormError('لطفاً نام و مبلغ معتبر (عدد مثبت) برای تمام اقلام کالا وارد کنید.');
+        return;
+      }
+      items.push({ name, amountRial: rial });
+      sum += rial;
+    }
+    amountRial = sum;
+  } else {
+    amountRial = parseAmountToRial($('tx-amount').value, unit);
+    if (amountRial === null) {
+      setFormError('لطفاً مبلغ معتبر و بزرگ‌تر از صفر وارد کنید.');
+      return;
+    }
+  }
+
+  const candidate = {
+    id: isEdit ? id : generateId(),
+    type,
+    amountRial,
+    date,
+    payerName: isIncome ? $('tx-payer-name').value.trim() : '',
+    referenceCode: isIncome ? $('tx-ref-code').value.trim() : '',
+    title: !isIncome ? $('tx-title').value.trim() : '',
+    merchantName: !isIncome ? $('tx-merchant').value.trim() : '',
+    items,
+    notes: $('tx-notes').value.trim(),
+    idempotencyKey: $('tx-idempotency-key').value || generateId(),
+  };
+
+  if (!isIncome && !candidate.title && !candidate.merchantName && items.length === 0) {
+    setFormError('وارد کردن عنوان کالا یا نام فروشگاه الزامی است.');
+    return;
+  }
+
+  // Soft duplicate check on same day
+  const duplicate = findPotentialDuplicate(
+    candidate,
+    state.transactions,
+    isEdit ? id : null
+  );
+  if (duplicate) {
+    const proceed = await showConfirm({
+      title: 'احتمال تراکنش تکراری',
+      message:
+        'تراکنشی با همین مبلغ، تاریخ و عنوان قبلاً ثبت شده است. آیا مطمئن هستید که می‌خواهید دوباره ثبت شود؟',
+      okText: 'بله، ثبت شود',
+      danger: false,
+    });
+    if (!proceed) return;
+  }
+
+  state.isSubmitting = true;
+  $('tx-submit-btn').disabled = true;
+
+  try {
+    if (isEdit) {
+      await db.updateTransaction(candidate);
+      showToast('تراکنش با موفقیت ویرایش شد.');
+    } else {
+      await db.addTransaction(candidate);
+      showToast(isIncome ? 'دریافت دنگ با موفقیت ثبت شد.' : 'خرید با موفقیت ثبت شد.');
+    }
+    closeModal('modal-tx-form');
+    await reloadFromDB();
+  } catch (err) {
+    setFormError(err?.message || 'خطا در ذخیره تراکنش.');
+  } finally {
+    state.isSubmitting = false;
+    $('tx-submit-btn').disabled = false;
+  }
+}
+
+/* ==================== BACKUP & RESTORE ==================== */
+function handleExportBackup() {
+  const payload = createBackupPayload(state.settings, state.transactions);
+  const jsonStr = JSON.stringify(payload, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `hesabdar-backup-${getTodayIso()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('فایل پشتیبان با موفقیت دانلود شد.');
+}
+
+async function handleRestoreFileSelected(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  try {
+    const text = await file.text();
+    const validated = validateBackupPayload(text);
+    const unit = validated.settings.displayUnit;
+    const confirmed = await showConfirm({
+      title: 'بازیابی فایل پشتیبان',
+      message: `فایل معتبر است (${toPersianDigits(validated.transactions.length)} تراکنش، مانده نهایی: ${formatMoney(validated.summary.currentBalanceRial, unit)}). اطلاعات فعلی با این پشتیبان جایگزین شوند؟`,
+      okText: 'بله، بازیابی شود',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    await db.replaceAllAtomic(validated.settings, validated.transactions);
+    await reloadFromDB();
+    showToast('اطلاعات با موفقیت از فایل پشتیبان بازیابی شد.');
+  } catch (err) {
+    showToast(err?.message || 'فایل پشتیبان نامعتبر است.');
+  }
+}
+
+/* ==================== NAVIGATION & EVENTS ==================== */
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll('.view-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.id === `view-${tabName}`);
+  });
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.nav === tabName);
+  });
+}
+
+function bindEvents() {
+  // Bottom nav
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.nav));
+  });
+
+  // Home CTAs
+  $('btn-open-income').addEventListener('click', () => openTxForm(TX_TYPES.INCOME));
+  $('btn-open-expense').addEventListener('click', () => openTxForm(TX_TYPES.EXPENSE));
+  $('btn-see-all-tx').addEventListener('click', () => switchTab('ledger'));
+
+  // Header unit quick toggle
+  $('header-unit-toggle').addEventListener('click', async () => {
+    const nextUnit =
+      state.settings.displayUnit === CURRENCY_UNITS.TOMAN
+        ? CURRENCY_UNITS.RIAL
+        : CURRENCY_UNITS.TOMAN;
+    await db.saveSettings({ displayUnit: nextUnit });
+    await reloadFromDB();
+    showToast(`واحد نمایش به ${unitLabel(nextUnit)} تغییر کرد.`);
+  });
+
+  // Close modals
+  document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal(backdrop.id);
+    });
+  });
+
+  // Form events
+  $('tx-amount').addEventListener('input', updateTxAmountPreview);
+  $('tx-multi-item-checkbox').addEventListener('change', (e) => {
+    toggleMultiItemMode(e.target.checked);
+  });
+  $('btn-add-item-row').addEventListener('click', () => addItemRow());
+  $('btn-date-today').addEventListener('click', () => setFormDateFromIso(getTodayIso()));
+  $('btn-date-yesterday').addEventListener('click', () =>
+    setFormDateFromIso(getYesterdayIso())
+  );
+
+  const refreshDayOptions = () => {
+    const jy = Number($('tx-j-year').value);
+    const jm = Number($('tx-j-month').value);
+    const jd = Number($('tx-j-day').value);
+    populateDaySelect($('tx-j-day'), jy, jm, jd);
+  };
+  $('tx-j-year').addEventListener('change', refreshDayOptions);
+  $('tx-j-month').addEventListener('change', refreshDayOptions);
+  $('tx-form').addEventListener('submit', handleTxFormSubmit);
+
+  // Detail modal Edit & Delete
+  $('btn-detail-edit').addEventListener('click', () => {
+    const tx = state.transactions.find((t) => t.id === state.selectedTxId);
+    if (!tx) return;
+    closeModal('modal-tx-detail');
+    openTxForm(tx.type, tx);
+  });
+
+  $('btn-detail-delete').addEventListener('click', async () => {
+    const tx = state.transactions.find((t) => t.id === state.selectedTxId);
+    if (!tx) return;
+    const ok = await showConfirm({
+      title: 'حذف تراکنش',
+      message: `آیا از حذف «${getTxPrimaryTitle(tx)}» به مبلغ ${formatMoney(tx.amountRial, state.settings.displayUnit)} مطمئن هستید؟ مانده موجودی بلافاصله اصلاح می‌شود.`,
+      okText: 'بله، حذف شود',
+      danger: true,
+    });
+    if (!ok) return;
+    await db.deleteTransaction(tx.id);
+    closeModal('modal-tx-detail');
+    await reloadFromDB();
+    showToast('تراکنش حذف و مانده موجودی به‌روزرسانی شد.');
+  });
+
+  // Ledger search & filters
+  $('ledger-search').addEventListener('input', (e) => {
+    state.ledgerQuery = e.target.value;
+    renderLedger();
+  });
+  document.querySelectorAll('[data-filter-type]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.ledgerFilterType = btn.dataset.filterType;
+      document
+        .querySelectorAll('[data-filter-type]')
+        .forEach((b) => b.classList.toggle('active', b === btn));
+      renderLedger();
+    });
+  });
+  $('filter-from-date').addEventListener('change', (e) => {
+    state.ledgerFromDate = e.target.value;
+    renderLedger();
+  });
+  $('filter-to-date').addEventListener('change', (e) => {
+    state.ledgerToDate = e.target.value;
+    renderLedger();
+  });
+  $('btn-clear-date-filter').addEventListener('click', () => {
+    state.ledgerFromDate = '';
+    state.ledgerToDate = '';
+    renderLedger();
+  });
+
+  // Reports toggle
+  document.querySelectorAll('[data-report-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.reportMode = btn.dataset.reportMode;
+      document
+        .querySelectorAll('[data-report-mode]')
+        .forEach((b) => b.classList.toggle('active', b === btn));
+      renderReports();
+    });
+  });
+
+  // Settings
+  $('input-opening-balance').addEventListener('input', updateOpeningBalancePreview);
+  $('btn-save-opening-balance').addEventListener('click', async () => {
+    const parsed = parseAmountToRial(
+      $('input-opening-balance').value,
+      state.settings.displayUnit,
+      { allowZero: true }
+    );
+    if (parsed === null) {
+      showToast('لطفاً عدد صحیح و نامنفی برای موجودی اولیه وارد کنید.');
+      return;
+    }
+    await db.saveSettings({ openingBalanceRial: parsed });
+    await reloadFromDB();
+    showToast('موجودی اولیه ذخیره و مانده به‌روزرسانی شد.');
+  });
+
+  document.querySelectorAll('[data-set-unit]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const nextUnit = btn.dataset.setUnit;
+      await db.saveSettings({ displayUnit: nextUnit });
+      await reloadFromDB();
+      showToast(`واحد نمایش به ${unitLabel(nextUnit)} تغییر یافت.`);
+    });
+  });
+
+  $('btn-export-backup').addEventListener('click', handleExportBackup);
+  $('btn-trigger-restore').addEventListener('click', () => $('input-restore-file').click());
+  $('input-restore-file').addEventListener('change', handleRestoreFileSelected);
+
+  // PWA install prompt
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    state.deferredInstallPrompt = e;
+    $('pwa-install-card').style.display = 'block';
+  });
+
+  $('btn-install-pwa').addEventListener('click', async () => {
+    if (!state.deferredInstallPrompt) return;
+    state.deferredInstallPrompt.prompt();
+    await state.deferredInstallPrompt.userChoice;
+    state.deferredInstallPrompt = null;
+    $('pwa-install-card').style.display = 'none';
+  });
+}
+
+async function registerServiceWorker() {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    try {
+      await navigator.serviceWorker.register('./sw.js');
+    } catch {
+      // Ignore registration failure in restricted preview environments
+    }
+  }
+}
+
+async function init() {
+  bindEvents();
+  renderAll();
+  registerServiceWorker();
+  try {
+    await reloadFromDB();
+  } catch (err) {
+    console.error(err);
+    showToast('خطا در دسترسی به حافظه مرورگر (اگر در حالت ناشناس هستید با حالت عادی باز کنید).');
+  }
+}
+
+init().catch((err) => {
+  console.error(err);
+  showToast('خطا در راه‌اندازی پایگاه‌داده محلی.');
+});
+})();
+</script>
 </body>
 </html>
