@@ -1596,25 +1596,22 @@ textarea {
         </section>
       </main>
     </div>
-  </div>
-
-  <!-- MODAL: ADD / EDIT FUND -->
-    <!-- ==================== BOURSE & OPTIONS WORKSPACE ==================== -->
+    <!-- ==================== BOURSE & OPTIONS WORKSPACE (INSIDE .app-shell) ==================== -->
     <div id="workspace-bourse" style="display:none;">
       <main class="main-content" style="padding-bottom:32px;">
         <div class="hero-card" style="background:linear-gradient(135deg, #0f172a, #1e3a5f);">
           <div class="hero-label">
-            <span>ارزش فعلی پرتفوی بورس و آپشن</span>
-            <span class="hero-badge" id="bourse-open-count-badge">۰ نماد باز</span>
+            <span>سود و زیان کل نمادها (با احتساب کاوردکال)</span>
+            <span class="hero-badge" id="bourse-open-count-badge">۰ نماد</span>
           </div>
           <div class="hero-amount" id="bourse-market-value">۰ تومان</div>
           <div class="hero-stats">
             <div class="hero-stat">
-              <span class="hero-stat-label">سود تحقق‌یافته</span>
+              <span class="hero-stat-label">خالص کاوردکال و آپشن</span>
               <span class="hero-stat-value" id="bourse-realized-pnl">۰ تومان</span>
             </div>
             <div class="hero-stat">
-              <span class="hero-stat-label">سود تحقق‌نیافته</span>
+              <span class="hero-stat-label">ارزش سهام باز</span>
               <span class="hero-stat-value" id="bourse-unrealized-pnl">۰ تومان</span>
             </div>
             <div class="hero-stat">
@@ -1627,29 +1624,42 @@ textarea {
             </div>
           </div>
         </div>
-        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-          <button type="button" class="mini-pill" id="btn-bourse-dedup">حذف معاملات تکراری</button>
-          <button type="button" class="mini-pill" id="btn-bourse-clear-all" style="color:var(--danger);">پاکسازی کل دفتر بورس</button>
-        </div>
 
-        <div class="quick-actions" style="margin-bottom:14px;">
+        <div class="quick-actions" style="margin-bottom:10px;">
           <button type="button" class="cta-btn cta-income" id="btn-open-bourse-trade">+ ثبت معامله دستی</button>
           <button type="button" class="cta-btn cta-transfer" id="btn-open-bourse-import" style="margin:0;">ورود فایل کارگزاری</button>
         </div>
 
+        <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="mini-pill active" data-bourse-filter="ALL">همه نمادها</button>
+          <button type="button" class="mini-pill" data-bourse-filter="COVERED_CALL">دارای کاوردکال</button>
+          <button type="button" class="mini-pill" data-bourse-filter="OPEN">دارای سهم باز</button>
+          <button type="button" class="mini-pill" data-bourse-filter="PROFIT">سودده</button>
+          <button type="button" class="mini-pill" data-bourse-filter="LOSS">زیان‌ده</button>
+        </div>
+        <div style="margin-bottom:12px;">
+          <input type="text" id="bourse-symbol-search" class="form-input" placeholder="جستجوی نماد (مثلاً شستا، وبملت، ذوب)..." />
+        </div>
+
         <div class="section-header">
-          <h2 class="section-title">پرتفوی و موقعیت‌های باز</h2>
+          <h2 class="section-title">وضعیت سود و زیان به تفکیک هر نماد</h2>
+          <button type="button" class="mini-pill" id="btn-export-bourse-csv">خروجی اکسل</button>
         </div>
         <div id="bourse-positions-list"></div>
 
-        <div class="section-header" style="margin-top:16px;">
-          <h2 class="section-title">تاریخچه معاملات انجام‌شده</h2>
-          <button type="button" class="mini-pill" id="btn-export-bourse-csv">خروجی اکسل (CSV)</button>
-        </div>
-        <div id="bourse-trades-list" class="tx-list"></div>
+        <details class="card" style="margin-top:16px; padding:12px;">
+          <summary style="cursor:pointer; font-weight:700; font-size:13px;">مدیریت فایل‌های واردشده، حذف تکراری‌ها و اصلاح ردیف خام</summary>
+          <div style="display:flex; gap:8px; margin:10px 0; flex-wrap:wrap;">
+            <button type="button" class="mini-pill" id="btn-bourse-dedup">حذف معاملات تکراری</button>
+            <button type="button" class="mini-pill" id="btn-bourse-clear-all" style="color:var(--danger);">پاکسازی کل دفتر بورس</button>
+          </div>
+          <div id="bourse-trades-list" class="tx-list"></div>
+        </details>
       </main>
     </div>
+  </div>
 
+  <!-- MODAL: ADD / EDIT FUND -->
   <div class="modal-backdrop" id="modal-fund-form" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -4966,6 +4976,156 @@ function deduplicateBourseTrades(trades = []) {
 }
 
 
+/**
+ * Normalizes a stock or option trade into its clean root underlying symbol
+ * (e.g., "وبملت1" and "اختیارخ وبملت-1600-... (ضملت90421)" -> both map to "وبملت").
+ */
+function getUnderlyingRootSymbol(trade) {
+  let raw = '';
+  if (isOptionAsset(trade?.assetType) && trade?.underlyingSymbol) {
+    raw = normalizeFa(trade.underlyingSymbol);
+  } else {
+    raw = normalizeFa(trade?.symbol || '');
+  }
+  if (!raw) return 'نامشخص';
+  // Strip single trailing board-digit "1" on Iranian equities (e.g. "وبملت1" -> "وبملت", keep "عسکه21")
+  return raw.replace(/([\u0600-\u06FF])1$/, '$1').trim();
+}
+
+/**
+ * Consolidated Per-Underlying Symbol P&L Engine (Stock + all Covered Calls & Options rolled up).
+ * - Automatically treats expired options (expiryDate < todayIso) as settled so their net premium
+ *   counts directly in realized Covered Call P&L rather than phantom open positions.
+ */
+function computeUnderlyingSymbolSummary(trades = [], marketPricesMap = {}, todayIso = '') {
+  const refDate = todayIso || new Date().toISOString().slice(0, 10);
+  const port = computeBoursePortfolio(trades, marketPricesMap);
+  const groups = new Map();
+
+  const ensureGroup = (rootSym) => {
+    let g = groups.get(rootSym);
+    if (!g) {
+      g = {
+        rootSymbol: rootSym,
+        primaryAssetType: BOURSE_ASSET_TYPES.STOCK,
+        stockSymbols: new Set(),
+        optionSymbols: new Set(),
+        stockOpenQty: 0,
+        stockAvgCostRial: 0,
+        stockLastPriceRial: 0,
+        stockCostBasisRial: 0,
+        stockMarketValueRial: 0,
+        stockRealizedPnlRial: 0,
+        stockUnrealizedPnlRial: 0,
+        stockBuyRial: 0,
+        stockSellRial: 0,
+        optionSellPremiumRial: 0,
+        optionBuybackCostRial: 0,
+        optionNetPnlRial: 0,
+        optionTradeCount: 0,
+        activeOptionCount: 0,
+        totalFeesRial: 0,
+        totalTradeCount: 0,
+      };
+      groups.set(rootSym, g);
+    }
+    return g;
+  };
+
+  // Accumulate exact cash flows per underlying from raw trades
+  for (const t of trades || []) {
+    if (isNonTradeLedgerRecord(t.assetType)) continue;
+    const rootSym = getUnderlyingRootSymbol(t);
+    const g = ensureGroup(rootSym);
+    g.totalTradeCount += 1;
+    g.totalFeesRial += t.feeRial || 0;
+
+    if (isOptionAsset(t.assetType)) {
+      g.optionSymbols.add(t.symbol);
+      g.optionTradeCount += 1;
+      const cashOut = t.debitRial > 0 ? t.debitRial : t.side === BOURSE_SIDES.BUY ? (t.grossRial || 0) + (t.feeRial || 0) : 0;
+      const cashIn = t.creditRial > 0 ? t.creditRial : t.side === BOURSE_SIDES.SELL ? Math.max(0, (t.grossRial || 0) - (t.feeRial || 0)) : 0;
+      g.optionSellPremiumRial += cashIn;
+      g.optionBuybackCostRial += cashOut;
+    } else {
+      g.stockSymbols.add(t.symbol);
+      if (t.assetType !== BOURSE_ASSET_TYPES.STOCK) {
+        g.primaryAssetType = t.assetType;
+      }
+      const cashOut = t.debitRial > 0 ? t.debitRial : t.side === BOURSE_SIDES.BUY ? (t.grossRial || 0) + (t.feeRial || 0) : 0;
+      const cashIn = t.creditRial > 0 ? t.creditRial : t.side === BOURSE_SIDES.SELL ? Math.max(0, (t.grossRial || 0) - (t.feeRial || 0)) : 0;
+      g.stockBuyRial += cashOut;
+      g.stockSellRial += cashIn;
+    }
+  }
+
+  // Merge computed position valuations & active option counts
+  for (const p of port.positions || []) {
+    const rootSym = getUnderlyingRootSymbol(p);
+    const g = ensureGroup(rootSym);
+    if (isOptionAsset(p.assetType)) {
+      const isExpired = Boolean(p.expiryDate && p.expiryDate < refDate);
+      if (p.openQuantity !== 0 && !isExpired) {
+        g.activeOptionCount += 1;
+      }
+    } else {
+      g.stockOpenQty += p.openQuantity || 0;
+      g.stockCostBasisRial += p.totalCostBasisRial || 0;
+      g.stockMarketValueRial += p.marketValueRial || 0;
+      g.stockRealizedPnlRial += p.realizedPnlRial || 0;
+      g.stockUnrealizedPnlRial += p.unrealizedPnlRial || 0;
+      if (p.lastPriceRial) g.stockLastPriceRial = p.lastPriceRial;
+      if (p.avgCostPerUnitRial) g.stockAvgCostRial = p.avgCostPerUnitRial;
+    }
+  }
+
+  const summaries = [];
+  let grandTotalRealizedPnlRial = 0;
+  let grandTotalCombinedPnlRial = 0;
+  let grandOptionNetPnlRial = 0;
+  let grandActiveMarketValueRial = 0;
+
+  for (const g of groups.values()) {
+    g.optionNetPnlRial = g.optionSellPremiumRial - g.optionBuybackCostRial;
+    g.totalRealizedPnlRial = g.stockRealizedPnlRial + g.optionNetPnlRial;
+    g.totalCombinedPnlRial = g.totalRealizedPnlRial + g.stockUnrealizedPnlRial;
+    g.effectiveBreakevenRial =
+      g.stockOpenQty > 0
+        ? Math.max(0, Math.round((g.stockCostBasisRial - g.optionNetPnlRial) / g.stockOpenQty))
+        : 0;
+    g.hasCoveredCall = g.optionTradeCount > 0;
+    g.priceUpdateSymbol = [...g.stockSymbols][0] || g.rootSymbol;
+
+    grandTotalRealizedPnlRial += g.totalRealizedPnlRial;
+    grandTotalCombinedPnlRial += g.totalCombinedPnlRial;
+    grandOptionNetPnlRial += g.optionNetPnlRial;
+    grandActiveMarketValueRial += g.stockMarketValueRial;
+    summaries.push(g);
+  }
+
+  // Sort by highest absolute combined impact (covered-call & active symbols naturally rise to top)
+  summaries.sort((a, b) => {
+    const scoreA = Math.abs(a.totalCombinedPnlRial) + (a.stockOpenQty > 0 ? 1e9 : 0);
+    const scoreB = Math.abs(b.totalCombinedPnlRial) + (b.stockOpenQty > 0 ? 1e9 : 0);
+    return scoreB - scoreA;
+  });
+
+  return {
+    summaries,
+    symbolCount: summaries.length,
+    openStockSymbolCount: summaries.filter((s) => s.stockOpenQty > 0).length,
+    coveredCallSymbolCount: summaries.filter((s) => s.hasCoveredCall).length,
+    grandActiveMarketValueRial,
+    grandTotalRealizedPnlRial,
+    grandTotalCombinedPnlRial,
+    grandOptionNetPnlRial,
+    totalFeesRial: port.totalFeesRial,
+    cashBalanceRial: port.cashBalanceRial,
+    hasLedgerCashData: port.hasLedgerCashData,
+  };
+}
+
+
 // === js/business.js ===
 /**
  * Shohaz Perfume & Retail Business Accounting module (کسب‌وکار / عطر شوهاز).
@@ -7603,6 +7763,8 @@ function createV4Controller({
 }) {
   let pendingBrokerTrades = [];
   let editingBourseTradeId = null;
+  let bourseSymbolFilter = 'ALL';
+  let bourseSearchQuery = '';
 
   function getActiveFund() {
     return state.funds.find((f) => f.id === state.settings.activeFundId) || null;
@@ -7731,67 +7893,76 @@ function createV4Controller({
     const unit = state.settings.displayUnit;
     const trades = state.bourseTrades || [];
     const prices = state.boursePrices || {};
-    const portfolio = computeBoursePortfolio(trades, prices);
+    const summary = computeUnderlyingSymbolSummary(trades, prices, getTodayIso());
 
-    v4El('bourse-market-value').textContent = formatMoney(portfolio.totalMarketValueRial, unit);
-    v4El('bourse-realized-pnl').textContent = formatMoney(portfolio.totalRealizedPnlRial, unit);
-    v4El('bourse-realized-pnl').className =
-      portfolio.totalRealizedPnlRial >= 0 ? 'hero-stat-value text-income' : 'hero-stat-value text-expense';
-    v4El('bourse-unrealized-pnl').textContent = formatMoney(portfolio.totalUnrealizedPnlRial, unit);
-    v4El('bourse-unrealized-pnl').className =
-      portfolio.totalUnrealizedPnlRial >= 0 ? 'hero-stat-value text-income' : 'hero-stat-value text-expense';
-    v4El('bourse-total-fees').textContent = formatMoney(portfolio.totalFeesRial, unit);
+    const mvEl = v4El('bourse-market-value');
+    mvEl.textContent = formatMoney(summary.grandTotalCombinedPnlRial, unit);
+    mvEl.style.color = summary.grandTotalCombinedPnlRial >= 0 ? '#6ee7b7' : '#fca5a5';
+
+    const optEl = v4El('bourse-realized-pnl');
+    optEl.textContent = formatMoney(summary.grandOptionNetPnlRial, unit);
+    optEl.className = summary.grandOptionNetPnlRial >= 0 ? 'hero-stat-value text-income' : 'hero-stat-value text-expense';
+
+    const openValEl = v4El('bourse-unrealized-pnl');
+    openValEl.textContent = formatMoney(summary.grandActiveMarketValueRial, unit);
+    openValEl.className = 'hero-stat-value';
+
+    v4El('bourse-total-fees').textContent = formatMoney(summary.totalFeesRial, unit);
     const cashEl = v4El('bourse-cash-balance');
     if (cashEl) {
-      cashEl.textContent = portfolio.hasLedgerCashData
-        ? formatMoney(portfolio.cashBalanceRial, unit)
+      cashEl.textContent = summary.hasLedgerCashData
+        ? formatMoney(summary.cashBalanceRial, unit)
         : 'داده کافی نیست';
     }
-    v4El('bourse-open-count-badge').textContent = `${toPersianDigits(portfolio.openPositionCount)} نماد باز`;
+    v4El('bourse-open-count-badge').textContent = `${toPersianDigits(summary.symbolCount)} نماد (${toPersianDigits(summary.coveredCallSymbolCount)} کاوردکال)`;
+
+    let list = summary.summaries || [];
+    if (bourseSymbolFilter === 'COVERED_CALL') list = list.filter((s) => s.hasCoveredCall);
+    else if (bourseSymbolFilter === 'OPEN') list = list.filter((s) => s.stockOpenQty > 0);
+    else if (bourseSymbolFilter === 'PROFIT') list = list.filter((s) => s.totalCombinedPnlRial > 0);
+    else if (bourseSymbolFilter === 'LOSS') list = list.filter((s) => s.totalCombinedPnlRial < 0);
+
+    const q = String(bourseSearchQuery || '').trim();
+    if (q) {
+      list = list.filter((s) => s.rootSymbol.includes(q));
+    }
 
     const posEl = v4El('bourse-positions-list');
-    if (portfolio.positions.length === 0) {
+    if (list.length === 0) {
       posEl.innerHTML =
-        '<div class="empty-state">هنوز معامله بورسی یا اختیار معامله ثبت نشده است. می‌توانید فایل خروجی کارگزاری را وارد کنید یا دستی ثبت نمایید.</div>';
+        '<div class="empty-state">نمادی مطابق این فیلتر یافت نشد. فایل کارگزاری را وارد کنید یا فیلتر را تغییر دهید.</div>';
     } else {
-      posEl.innerHTML = portfolio.positions
-        .map((p) => {
-          const isOpt = isOptionAsset(p.assetType);
-          const isShort = Boolean(p.isShort);
-          const absQty = Math.abs(p.openQuantity);
-          const isOpen = p.openQuantity !== 0;
-          const pnl = isOpen ? p.unrealizedPnlRial : p.realizedPnlRial;
-          const pnlClass = pnl >= 0 ? 'text-income' : 'text-expense';
+      posEl.innerHTML = list
+        .map((s) => {
+          const pnlClass = s.totalCombinedPnlRial >= 0 ? 'text-income' : 'text-expense';
+          const optClass = s.optionNetPnlRial >= 0 ? 'text-income' : 'text-expense';
+          const stockClass = s.stockRealizedPnlRial >= 0 ? 'text-income' : 'text-expense';
           return `
             <div class="card" style="margin-bottom:10px; padding:12px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
                 <div>
-                  <strong style="font-size:15px;">${v4Esc(p.symbol)}</strong>
-                  <span class="pill-badge" style="margin-right:6px;">${assetTypeLabel(p.assetType)}</span>
-                  ${isShort ? '<span class="pill-badge pill-ok" style="margin-right:4px;">فروش تعهدی (کاوردکال)</span>' : ''}
-                  ${isOpt && !isOpen && p.optionStatus ? `<span class="pill-badge">${v4Esc(p.optionStatus)}</span>` : ''}
+                  <strong style="font-size:15.5px;">${v4Esc(s.rootSymbol)}</strong>
+                  ${s.hasCoveredCall ? `<span class="pill-badge pill-ok" style="margin-right:6px;">کاوردکال (${toPersianDigits(s.optionTradeCount)} معامله)</span>` : ''}
+                  ${s.stockOpenQty > 0 ? `<span class="pill-badge" style="margin-right:4px;">سهم باز</span>` : `<span class="pill-badge" style="margin-right:4px;">بسته شده</span>`}
                 </div>
-                <strong class="${pnlClass}">${formatMoney(pnl, unit)}</strong>
+                <strong class="${pnlClass}" style="font-size:14.5px;">${formatMoney(s.totalCombinedPnlRial, unit)}</strong>
               </div>
               <div class="bourse-pos-grid">
-                <div><span>${isShort ? 'تعهد باز:' : 'مانده:'}</span> <strong>${toPersianDigits(absQty.toLocaleString('en-US'))}${isOpt ? (isShort ? ' قرارداد فروش' : ' قرارداد') : ''}</strong></div>
-                <div><span>${isShort ? 'میانگین فروش:' : 'میانگین خرید:'}</span> <strong>${toPersianDigits(p.avgCostPerUnitRial.toLocaleString('en-US'))} ریال</strong></div>
+                <div><span>سود/زیان خود سهم:</span> <strong class="${stockClass}">${formatMoney(s.stockRealizedPnlRial, unit)}</strong></div>
+                <div><span>خالص پرمیوم کاوردکال:</span> <strong class="${optClass}">${formatMoney(s.optionNetPnlRial, unit)}</strong></div>
+                <div><span>مانده سهم فعلی:</span> <strong>${toPersianDigits(s.stockOpenQty.toLocaleString('en-US'))}</strong></div>
+                <div><span>کارمزد کل نماد:</span> <strong>${formatMoney(s.totalFeesRial, unit)}</strong></div>
                 ${
-                  isShort
-                    ? `<div><span>پرمیوم دریافتی:</span> <strong class="text-income">${formatMoney(p.shortProceedsBasisRial, unit)}</strong></div>`
-                    : `<div><span>قیمت فعلی:</span> <strong>${toPersianDigits(p.lastPriceRial.toLocaleString('en-US'))} ریال</strong></div>`
+                  s.stockOpenQty > 0
+                    ? `<div><span>قیمت فعلی سهم:</span> <strong>${toPersianDigits((s.stockLastPriceRial || 0).toLocaleString('en-US'))} ریال</strong></div>
+                       <div><span>سر‌به‌سر مؤثر با پرمیوم:</span> <strong>${toPersianDigits((s.effectiveBreakevenRial || 0).toLocaleString('en-US'))} ریال</strong></div>`
+                    : ''
                 }
-                <div><span>سود تحقق‌یافته:</span> <strong class="${p.realizedPnlRial >= 0 ? 'text-income' : 'text-expense'}">${formatMoney(p.realizedPnlRial, unit)}</strong></div>
               </div>
               ${
-                isOpen
-                  ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
-                      <button type="button" class="mini-pill" data-update-price="${v4Esc(p.symbol)}" data-cur-price="${p.lastPriceRial}">به‌روزرسانی قیمت (ریال)</button>
-                      ${
-                        isOpt
-                          ? `<button type="button" class="mini-pill" data-expire-option="${v4Esc(p.symbol)}" data-is-short="${isShort ? '1' : '0'}">${isShort ? 'سررسید بدون اعمال (سود پرمیوم)' : 'ثبت منقضی شدن اختیار'}</button>`
-                          : ''
-                      }
+                s.stockOpenQty > 0
+                  ? `<div style="display:flex; gap:8px; margin-top:8px;">
+                      <button type="button" class="mini-pill" data-update-price="${v4Esc(s.priceUpdateSymbol)}" data-cur-price="${s.stockLastPriceRial || 0}">به‌روزرسانی قیمت روز (ریال)</button>
                     </div>`
                   : ''
               }
@@ -8583,6 +8754,19 @@ function createV4Controller({
     });
     v4El('btn-preview-bourse-import').addEventListener('click', handlePreviewBrokerImport);
     v4El('btn-confirm-bourse-import').addEventListener('click', handleConfirmBrokerImport);
+    document.querySelectorAll('[data-bourse-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bourseSymbolFilter = btn.getAttribute('data-bourse-filter') || 'ALL';
+        document.querySelectorAll('[data-bourse-filter]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderBourseWorkspace();
+      });
+    });
+    v4El('bourse-symbol-search')?.addEventListener('input', (e) => {
+      bourseSearchQuery = e.target.value || '';
+      renderBourseWorkspace();
+    });
     v4El('btn-bourse-dedup')?.addEventListener('click', async () => {
       const { duplicateIds } = deduplicateBourseTrades(state.bourseTrades || []);
       if (duplicateIds.length === 0) {
@@ -10588,6 +10772,7 @@ function switchWorkspace(ws) {
   document.querySelectorAll('.ws-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.workspace === ws);
   });
+  if (typeof window !== 'undefined') window.scrollTo(0, 0);
 }
 
 function switchTab(tabName) {

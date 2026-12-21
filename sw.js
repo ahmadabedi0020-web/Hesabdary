@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hesabdar-pwa-v5.1.1';
+const CACHE_NAME = 'hesabdar-pwa-v5.1.2';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
