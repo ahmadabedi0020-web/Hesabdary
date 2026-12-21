@@ -3734,7 +3734,9 @@ function validateBourseTrade(raw) {
     : 0;
 
   const expiryDate =
-    isOptionAsset(assetType) && raw.expiryDate && isValidIsoDate(raw.expiryDate)
+    (isOptionAsset(assetType) || assetType === BOURSE_ASSET_TYPES.OPTION_EXERCISE) &&
+    raw.expiryDate &&
+    isValidIsoDate(raw.expiryDate)
       ? raw.expiryDate
       : '';
 
@@ -4141,15 +4143,19 @@ function isAccountTransactionLedgerMatrix(matrix) {
  * "اختیارخ وبملت-1600-1405/09/18(ضملت90421)"
  */
 function parseOptionContractMeta(descNorm) {
-  const m = descNorm.match(/اختیار\s*(خ|ف|خرید|فروش)?\s*([^\s-]+)\s*-\s*([\d,]+)\s*-\s*(\d{4}\/\d{1,2}\/\d{1,2})\s*\(([^)]+)\)/);
+  const m = descNorm.match(/اختیار\s*(خ|ف|خرید|فروش)?\s*([^\s-]+)\s*-\s*([\d,]+)\s*-\s*(\d{4}\/?\d{2}\/?\d{2})\s*\(([^)]+)\)/);
   if (!m) return null;
   const typeWord = (m[1] || '').trim();
   const isPut = typeWord === 'ف' || typeWord === 'فروش';
+  let rawExp = m[4];
+  if (/^\d{8}$/.test(rawExp)) {
+    rawExp = `${rawExp.slice(0, 4)}/${rawExp.slice(4, 6)}/${rawExp.slice(6, 8)}`;
+  }
   return {
     assetType: isPut ? BOURSE_ASSET_TYPES.PUT_OPTION : BOURSE_ASSET_TYPES.CALL_OPTION,
     underlyingSymbol: normalizeFa(m[2]),
     strikePriceRial: parseCleanInt(m[3]) || 0,
-    expiryDate: parseBrokerDateToIso(m[4]) || '',
+    expiryDate: parseBrokerDateToIso(rawExp) || '',
     symbol: normalizeFa(m[5]),
   };
 }
@@ -4344,6 +4350,10 @@ function parseAccountTransactionLedger(matrix, existingTrades = [], options = {}
       assetType = BOURSE_ASSET_TYPES.OPTION_EXERCISE;
       recordKind = 'OPTION_EXERCISE';
       symbol = 'اعمال اختیار';
+      const exDateMatch = d.match(/(\d{4}\/\d{1,2}\/\d{1,2})/);
+      if (exDateMatch) {
+        expiryDate = parseBrokerDateToIso(exDateMatch[1]) || '';
+      }
     } else if (/عودت\s+کارمزد/.test(d)) {
       assetType = BOURSE_ASSET_TYPES.FEE_REBATE;
       recordKind = 'FEE_REBATE';
@@ -4829,9 +4839,9 @@ function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
           pos.openQuantity -= remainingSell; // negative = Short / Covered Call
           pos.shortProceedsBasisRial += netPremiumRial;
         } else {
-          // For stocks without prior buy record (e.g. partial history import), record net proceeds without fake short
-          pos.realizedPnlRial += netPremiumRial;
-          totalRealizedPnlRial += netPremiumRial;
+          // Stock/ETF sold without prior buy in CSV (pre-existing holding bought before ledger start).
+          // Do NOT fabricate 100% profit from unknown cost basis; track separately.
+          pos.unmatchedPriorSaleProceedsRial = (pos.unmatchedPriorSaleProceedsRial || 0) + netPremiumRial;
         }
       }
     }
@@ -4997,9 +5007,298 @@ function getUnderlyingRootSymbol(trade) {
  * - Automatically treats expired options (expiryDate < todayIso) as settled so their net premium
  *   counts directly in realized Covered Call P&L rather than phantom open positions.
  */
+function buildReconciledExerciseAdjustments(trades = []) {
+  const exercises = (trades || []).filter((t) => t.assetType === BOURSE_ASSET_TYPES.OPTION_EXERCISE);
+  if (!exercises.length) {
+    return { syntheticTrades: [], matchedCount: 0, unmatchedExercises: [], optionExerciseRealizedByRoot: new Map() };
+  }
+
+  // Chronological order (oldest -> newest)
+  const ordered = [...(trades || [])].sort((a, b) => {
+    const dc = (a.date || '').localeCompare(b.date || '');
+    if (dc !== 0) return dc;
+    return (b.rowNumber || 0) - (a.rowNumber || 0);
+  });
+
+  // Map root symbol (e.g. "فزر") -> actual traded stock symbol in ledger (e.g. "فزر1")
+  const stockSymbolByRoot = new Map();
+  for (const t of ordered) {
+    if (t.assetType === BOURSE_ASSET_TYPES.STOCK && t.symbol) {
+      const root = getUnderlyingRootSymbol(t);
+      if (root && !stockSymbolByRoot.has(root)) {
+        stockSymbolByRoot.set(root, normalizeFa(t.symbol));
+      }
+    }
+  }
+
+  // Track exact open option lots (Long/Short FIFO) chronologically before each exercise
+  const optMeta = new Map();
+  const optLongLots = new Map();
+  const optShortLots = new Map();
+  const optionExerciseRealizedByRoot = new Map();
+  const syntheticTrades = [];
+  const unmatchedExercises = [];
+  let matchedCount = 0;
+
+  const getOptNetQty = (sym) => {
+    const lq = (optLongLots.get(sym) || []).reduce((a, l) => a + l.qty, 0);
+    const sq = (optShortLots.get(sym) || []).reduce((a, l) => a + l.qty, 0);
+    return lq - sq;
+  };
+
+  const extractExerciseDate = (ex) => {
+    if (ex.expiryDate && isValidIsoDate(ex.expiryDate)) return ex.expiryDate;
+    const txt = String(ex.rawDescription || ex.notes || '');
+    const m = txt.match(/(\d{4}\/\d{1,2}\/\d{1,2})/);
+    if (m) {
+      const iso = parseBrokerDateToIso(m[1]);
+      if (iso && isValidIsoDate(iso)) return iso;
+    }
+    return ex.date;
+  };
+
+  const closeOptLotForExercise = (sym, qtyToClose, isCredit) => {
+    const meta = optMeta.get(sym);
+    if (!meta) return;
+    const root = meta.underlyingSymbol;
+    if (isCredit) {
+      // Short call exercised: release premium previously received (no double count with stock delivery)
+      const sq = optShortLots.get(sym) || [];
+      let rem = qtyToClose;
+      let released = 0;
+      while (rem > 0 && sq.length) {
+        const lot = sq[0];
+        const take = Math.min(rem, lot.qty);
+        const part = take < lot.qty ? Math.round((lot.totalProceeds * take) / lot.qty) : lot.totalProceeds;
+        lot.qty -= take;
+        lot.totalProceeds -= part;
+        if (lot.qty === 0) sq.shift();
+        rem -= take;
+        released += part;
+      }
+      if (released > 0) {
+        optionExerciseRealizedByRoot.set(root, (optionExerciseRealizedByRoot.get(root) || 0) + released);
+      }
+    } else {
+      // Long call exercised: release premium cost previously paid
+      const lq = optLongLots.get(sym) || [];
+      let rem = qtyToClose;
+      let released = 0;
+      while (rem > 0 && lq.length) {
+        const lot = lq[0];
+        const take = Math.min(rem, lot.qty);
+        const part = take < lot.qty ? Math.round((lot.totalCost * take) / lot.qty) : lot.totalCost;
+        lot.qty -= take;
+        lot.totalCost -= part;
+        if (lot.qty === 0) lq.shift();
+        rem -= take;
+        released += part;
+      }
+      if (released > 0) {
+        optionExerciseRealizedByRoot.set(root, (optionExerciseRealizedByRoot.get(root) || 0) - released);
+      }
+    }
+  };
+
+  for (const t of ordered) {
+    if (isOptionAsset(t.assetType) && t.underlyingSymbol && t.strikePriceRial && t.expiryDate) {
+      const sym = t.symbol;
+      optMeta.set(sym, {
+        symbol: sym,
+        underlyingSymbol: normalizeFa(t.underlyingSymbol),
+        assetType: t.assetType,
+        strikePriceRial: t.strikePriceRial,
+        expiryDate: t.expiryDate,
+      });
+      if (!optLongLots.has(sym)) optLongLots.set(sym, []);
+      if (!optShortLots.has(sym)) optShortLots.set(sym, []);
+
+      if (t.side === BOURSE_SIDES.BUY) {
+        let rem = t.quantity;
+        const debit = t.debitRial > 0 ? t.debitRial : (t.grossRial || 0) + (t.feeRial || 0);
+        let remDebit = debit;
+        const sq = optShortLots.get(sym);
+        while (rem > 0 && sq.length) {
+          const lot = sq[0];
+          const take = Math.min(rem, lot.qty);
+          const takeCost = take < rem ? Math.round((debit * take) / t.quantity) : remDebit;
+          remDebit -= takeCost;
+          const takePrem = take < lot.qty ? Math.round((lot.totalProceeds * take) / lot.qty) : lot.totalProceeds;
+          lot.qty -= take;
+          lot.totalProceeds -= takePrem;
+          if (lot.qty === 0) sq.shift();
+          rem -= take;
+        }
+        if (rem > 0) optLongLots.get(sym).push({ qty: rem, totalCost: remDebit });
+      } else {
+        let rem = t.quantity;
+        const credit = t.creditRial > 0 ? t.creditRial : Math.max(0, (t.grossRial || 0) - (t.feeRial || 0));
+        let remCredit = credit;
+        const lq = optLongLots.get(sym);
+        while (rem > 0 && lq.length) {
+          const lot = lq[0];
+          const take = Math.min(rem, lot.qty);
+          const takeProc = take < rem ? Math.round((credit * take) / t.quantity) : remCredit;
+          remCredit -= takeProc;
+          const takeCost = take < lot.qty ? Math.round((lot.totalCost * take) / lot.qty) : lot.totalCost;
+          lot.qty -= take;
+          lot.totalCost -= takeCost;
+          if (lot.qty === 0) lq.shift();
+          rem -= take;
+        }
+        if (rem > 0) optShortLots.get(sym).push({ qty: rem, totalProceeds: remCredit });
+      }
+      continue;
+    }
+
+    if (t.assetType !== BOURSE_ASSET_TYPES.OPTION_EXERCISE) continue;
+
+    const ex = t;
+    const exDate = extractExerciseDate(ex);
+    const settlementAmt = Math.max(ex.creditRial || 0, ex.debitRial || 0);
+    if (!settlementAmt) continue;
+    const isCredit = (ex.creditRial || 0) > (ex.debitRial || 0);
+    const netFactor = isCredit ? 1 - 0.0055 : 1 + 0.0055;
+
+    const candidates = [];
+    for (const [sym, meta] of optMeta.entries()) {
+      if (meta.expiryDate === exDate && meta.strikePriceRial > 0) {
+        const netQty = getOptNetQty(sym);
+        if (isCredit && netQty < 0) candidates.push({ ...meta, absQty: Math.abs(netQty) });
+        else if (!isCredit && netQty > 0) candidates.push({ ...meta, absQty: Math.abs(netQty) });
+      }
+    }
+
+    let matchedItems = null;
+    let bestDiffPct = 1;
+
+    // 1. Exact single-contract full match (tolerance <= 0.2%)
+    for (const c of candidates) {
+      const expectedNet = c.absQty * c.strikePriceRial * netFactor;
+      const diffPct = Math.abs(settlementAmt - expectedNet) / Math.max(1, expectedNet);
+      if (diffPct <= 0.002 && diffPct < bestDiffPct) {
+        bestDiffPct = diffPct;
+        matchedItems = [{ ref: c, qty: c.absQty }];
+      }
+    }
+
+    // 2. Exact combined multi-contract full match (subset sum, up to 8 contracts)
+    if (!matchedItems && candidates.length >= 2 && candidates.length <= 8) {
+      const totalMasks = 1 << candidates.length;
+      for (let mask = 1; mask < totalMasks; mask += 1) {
+        let sumGross = 0;
+        let count = 0;
+        for (let b = 0; b < candidates.length; b += 1) {
+          if (mask & (1 << b)) {
+            sumGross += candidates[b].absQty * candidates[b].strikePriceRial;
+            count += 1;
+          }
+        }
+        if (count < 2) continue;
+        const expectedNet = sumGross * netFactor;
+        const diffPct = Math.abs(settlementAmt - expectedNet) / Math.max(1, expectedNet);
+        if (diffPct <= 0.002 && diffPct < bestDiffPct) {
+          bestDiffPct = diffPct;
+          matchedItems = [];
+          for (let b = 0; b < candidates.length; b += 1) {
+            if (mask & (1 << b)) matchedItems.push({ ref: candidates[b], qty: candidates[b].absQty });
+          }
+        }
+      }
+    }
+
+    // 3. Exact partial single-contract match
+    if (!matchedItems) {
+      for (const c of candidates) {
+        const impliedQty = Math.round(settlementAmt / (c.strikePriceRial * netFactor));
+        if (impliedQty > 0 && impliedQty <= c.absQty) {
+          const expectedPartial = impliedQty * c.strikePriceRial * netFactor;
+          const partialDiff = Math.abs(settlementAmt - expectedPartial) / Math.max(1, expectedPartial);
+          if (partialDiff <= 0.002 && partialDiff < bestDiffPct) {
+            bestDiffPct = partialDiff;
+            matchedItems = [{ ref: c, qty: impliedQty }];
+          }
+        }
+      }
+    }
+
+    // 4. Exact 1-full + 1-partial combined match on same expiry date (e.g. L66)
+    if (!matchedItems && candidates.length >= 2) {
+      for (let i = 0; i < candidates.length; i += 1) {
+        const fullC = candidates[i];
+        const fullGross = fullC.absQty * fullC.strikePriceRial;
+        if (fullGross * netFactor >= settlementAmt) continue;
+        const remNet = settlementAmt - fullGross * netFactor;
+        for (let j = 0; j < candidates.length; j += 1) {
+          if (i === j) continue;
+          const partC = candidates[j];
+          const impliedQty = Math.round(remNet / (partC.strikePriceRial * netFactor));
+          if (impliedQty > 0 && impliedQty <= partC.absQty) {
+            const expectedTotal = (fullGross + impliedQty * partC.strikePriceRial) * netFactor;
+            const totalDiff = Math.abs(settlementAmt - expectedTotal) / Math.max(1, expectedTotal);
+            if (totalDiff <= 0.002 && totalDiff < bestDiffPct) {
+              bestDiffPct = totalDiff;
+              matchedItems = [
+                { ref: fullC, qty: fullC.absQty },
+                { ref: partC, qty: impliedQty },
+              ];
+            }
+          }
+        }
+      }
+    }
+
+    if (matchedItems && matchedItems.length > 0) {
+      const totalGross = matchedItems.reduce((acc, it) => acc + it.qty * it.ref.strikePriceRial, 0);
+      let remSettlement = settlementAmt;
+      matchedItems.forEach((it, idx) => {
+        const itemGross = it.qty * it.ref.strikePriceRial;
+        const itemSettlement =
+          idx === matchedItems.length - 1
+            ? remSettlement
+            : Math.round((settlementAmt * itemGross) / Math.max(1, totalGross));
+        remSettlement -= itemSettlement;
+        const feeRial = isCredit
+          ? Math.max(0, itemGross - itemSettlement)
+          : Math.max(0, itemSettlement - itemGross);
+        const root = normalizeFa(it.ref.underlyingSymbol);
+        const stockSymbol = stockSymbolByRoot.get(root) || root;
+
+        closeOptLotForExercise(it.ref.symbol, it.qty, isCredit);
+
+        syntheticTrades.push({
+          id: `ex-adj-${ex.id || matchedCount}-${idx}`,
+          symbol: stockSymbol,
+          assetType: BOURSE_ASSET_TYPES.STOCK,
+          side: isCredit ? BOURSE_SIDES.SELL : BOURSE_SIDES.BUY,
+          date: exDate,
+          quantity: it.qty,
+          priceRial: it.ref.strikePriceRial,
+          contractSize: 1,
+          grossRial: itemGross,
+          feeRial,
+          debitRial: isCredit ? 0 : itemSettlement,
+          creditRial: isCredit ? itemSettlement : 0,
+          source: 'EXERCISE_RECONCILED',
+          recordKind: 'EXERCISE_DELIVERY',
+          underlyingSymbol: root,
+          notes: `تسویه خودکار اعمال اختیار ${it.ref.symbol} (${it.qty} سهم به نرخ ${it.ref.strikePriceRial})`,
+        });
+      });
+      matchedCount += 1;
+    } else {
+      unmatchedExercises.push(ex);
+    }
+  }
+
+  return { syntheticTrades, matchedCount, unmatchedExercises, optionExerciseRealizedByRoot };
+}
+
 function computeUnderlyingSymbolSummary(trades = [], marketPricesMap = {}, todayIso = '') {
+  const { syntheticTrades, matchedCount: reconciledExerciseCount, unmatchedExercises } = buildReconciledExerciseAdjustments(trades);
+  const combinedTrades = [...(trades || []), ...syntheticTrades];
   const refDate = todayIso || new Date().toISOString().slice(0, 10);
-  const port = computeBoursePortfolio(trades, marketPricesMap);
+  const port = computeBoursePortfolio(combinedTrades, marketPricesMap);
   const groups = new Map();
 
   const ensureGroup = (rootSym) => {
@@ -5122,6 +5421,8 @@ function computeUnderlyingSymbolSummary(trades = [], marketPricesMap = {}, today
     totalFeesRial: port.totalFeesRial,
     cashBalanceRial: port.cashBalanceRial,
     hasLedgerCashData: port.hasLedgerCashData,
+    reconciledExerciseCount,
+    unmatchedExerciseCount: unmatchedExercises.length,
   };
 }
 
@@ -7914,7 +8215,7 @@ function createV4Controller({
         ? formatMoney(summary.cashBalanceRial, unit)
         : 'داده کافی نیست';
     }
-    v4El('bourse-open-count-badge').textContent = `${toPersianDigits(summary.symbolCount)} نماد (${toPersianDigits(summary.coveredCallSymbolCount)} کاوردکال)`;
+    v4El('bourse-open-count-badge').textContent = `${toPersianDigits(summary.symbolCount)} نماد | ${toPersianDigits(summary.coveredCallSymbolCount)} کاوردکال${summary.reconciledExerciseCount > 0 ? ` | ${toPersianDigits(summary.reconciledExerciseCount)} اعمال تسویه` : ''}`;
 
     let list = summary.summaries || [];
     if (bourseSymbolFilter === 'COVERED_CALL') list = list.filter((s) => s.hasCoveredCall);
