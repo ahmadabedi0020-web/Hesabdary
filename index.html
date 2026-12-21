@@ -1621,7 +1621,15 @@ textarea {
               <span class="hero-stat-label">کل کارمزدها</span>
               <span class="hero-stat-value" id="bourse-total-fees">۰ تومان</span>
             </div>
+            <div class="hero-stat">
+              <span class="hero-stat-label">مانده نقدی کارگزاری</span>
+              <span class="hero-stat-value" id="bourse-cash-balance">داده کافی نیست</span>
+            </div>
           </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <button type="button" class="mini-pill" id="btn-bourse-dedup">حذف معاملات تکراری</button>
+          <button type="button" class="mini-pill" id="btn-bourse-clear-all" style="color:var(--danger);">پاکسازی کل دفتر بورس</button>
         </div>
 
         <div class="quick-actions" style="margin-bottom:14px;">
@@ -2331,7 +2339,7 @@ textarea {
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-// ===== js/jalali.js =====
+// === js/jalali.js ===
 /**
  * Exact Jalali (Solar Hijri / Shamsi) <-> Gregorian calendar utilities.
  * Pure JavaScript, zero external dependencies, works 100% offline.
@@ -2534,7 +2542,7 @@ function getYesterdayIso() {
 }
 
 
-// ===== js/security.js =====
+// === js/security.js ===
 /**
  * Security utilities using standard Web Crypto API (works in Android Chrome & Node 18+):
  * - SHA-256 PIN hashing for hidden funds privacy lock
@@ -2770,7 +2778,7 @@ async function decryptBackupText(rawText, passphrase) {
 }
 
 
-// ===== js/accounting.js =====
+// === js/accounting.js ===
 /**
  * Pure accounting engine v3:
  * - Multi-fund support with Simple/Advanced mode and Hidden funds isolation
@@ -3384,7 +3392,7 @@ function buildMonthlyReportForScope(
 }
 
 
-// ===== js/notes.js =====
+// === js/notes.js ===
 /**
  * Isolated Notes, Daily Checklist & Android Calendar (.ics) Reminder module.
  * Completely decoupled from accounting state.
@@ -3520,7 +3528,7 @@ function buildIcsReminder(task) {
 }
 
 
-// ===== js/bourse.js =====
+// === js/bourse.js ===
 /**
  * Iranian Stock Market & Options (بورس و اختیار معامله) engine — v4.1
  * - Integer Rial arithmetic (zero float drift on money)
@@ -4691,13 +4699,25 @@ function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
   const positionsMap = new Map();
   let totalRealizedPnlRial = 0;
   let totalFeesRial = 0;
-  let cashBalanceRial = 0;
+  let netCashFlowRial = 0;
   let hasLedgerCashData = false;
+  let latestRunningBalanceRial = null;
+  let latestLedgerSortKey = '';
 
+  // For brokerage ledger imports (AccountTransaction.csv), rowNumber 1 is the newest row on the latest date.
   for (const t of ordered) {
     if (t.debitRial || t.creditRial) {
       hasLedgerCashData = true;
-      cashBalanceRial += (t.creditRial || 0) - (t.debitRial || 0);
+      netCashFlowRial += (t.creditRial || 0) - (t.debitRial || 0);
+    }
+    if (t.runningBalanceRial !== null && t.runningBalanceRial !== undefined && Number.isFinite(Number(t.runningBalanceRial))) {
+      // Lower rowNumber on the same date is newer in newest-first brokerage CSVs
+      const invRow = t.rowNumber ? String(9999999 - Number(t.rowNumber)).padStart(7, '0') : '0000000';
+      const sortKey = `${t.date || ''}|${invRow}`;
+      if (sortKey >= latestLedgerSortKey) {
+        latestLedgerSortKey = sortKey;
+        latestRunningBalanceRial = Math.round(Number(t.runningBalanceRial));
+      }
     }
     totalFeesRial += t.feeRial || 0;
     if (isNonTradeLedgerRecord(t.assetType)) {
@@ -4912,14 +4932,41 @@ function computeBoursePortfolio(trades = [], marketPricesMap = {}) {
     totalUnrealizedPnlRial,
     totalNetPnlRial: totalRealizedPnlRial + totalUnrealizedPnlRial,
     totalFeesRial,
-    cashBalanceRial,
+    cashBalanceRial: latestRunningBalanceRial !== null ? latestRunningBalanceRial : netCashFlowRial,
+    netCashFlowRial,
+    latestRunningBalanceRial,
     hasLedgerCashData,
     tradeCount: ordered.length,
   };
 }
 
 
-// ===== js/business.js =====
+/**
+ * Removes duplicate bourse trades (by idempotencyKey, noticeNumber, or trade fingerprint).
+ * Returns { uniqueTrades, duplicateIds } so IndexedDB can be cleaned in one tap.
+ */
+function deduplicateBourseTrades(trades = []) {
+  const seen = new Set();
+  const uniqueTrades = [];
+  const duplicateIds = [];
+  for (const t of trades || []) {
+    const key = t.idempotencyKey
+      ? `ik:${t.idempotencyKey}`
+      : t.noticeNumber
+      ? `nt:${t.noticeNumber}:${t.side}:${t.date}`
+      : `fp:${tradeFingerprint(t)}:${t.debitRial || 0}:${t.creditRial || 0}`;
+    if (seen.has(key)) {
+      if (t.id) duplicateIds.push(t.id);
+      continue;
+    }
+    seen.add(key);
+    uniqueTrades.push(t);
+  }
+  return { uniqueTrades, duplicateIds };
+}
+
+
+// === js/business.js ===
 /**
  * Shohaz Perfume & Retail Business Accounting module (کسب‌وکار / عطر شوهاز).
  * - Gram-based Extrait de Parfum unit economics: 60% pure oil + 40% fixative, minimum 5g
@@ -5252,7 +5299,7 @@ function computeBusinessSummary(sales = [], transactions = [], inventory = [], f
 }
 
 
-// ===== js/github-sync.js =====
+// === js/github-sync.js ===
 /**
  * Private GitHub Repository Sync v3:
  * - Strict private-repo security enforcement
@@ -5430,7 +5477,7 @@ async function pullBackupFromGitHub(
 }
 
 
-// ===== js/shared-fund-sync.js =====
+// === js/shared-fund-sync.js ===
 /**
  * Isolated Single-Fund Partner Sharing & Conflict-Free Sync (اشتراک‌گذاری صندوق با شریک).
  * - Dedicated separate private GitHub repository per shared fund (zero leakage of personal/hidden funds, bourse, or notes)
@@ -5720,7 +5767,7 @@ async function syncSharedFundWithGitHub(config, localSnapshot, fetchImpl = fetch
 }
 
 
-// ===== js/sync/adapter.js =====
+// === js/sync/adapter.js ===
 /**
  * Backend-Agnostic Offline-First SyncAdapter Layer (Phase 1 — Commercial Foundation).
  *
@@ -5913,7 +5960,7 @@ class LocalOfflineSyncAdapter {
 }
 
 
-// ===== js/ui/dashboard.js =====
+// === js/ui/dashboard.js ===
 /**
  * Commercial Real-Data Dashboard Engine (Phase 1).
  *
@@ -6217,7 +6264,7 @@ function renderDashboardIntoContainer(containerEl, metrics, unit = 'TOMAN') {
 }
 
 
-// ===== js/ui/onboarding.js =====
+// === js/ui/onboarding.js ===
 /**
  * 3-Path Modular Onboarding Engine (Phase 1).
  *
@@ -6264,7 +6311,7 @@ function shouldShowOnboarding(settings) {
 }
 
 
-// ===== js/backup.js =====
+// === js/backup.js ===
 /**
  * Backup & restore v4: supports v1, v2, v3, and v4 backups with full integrity verification.
  * Includes funds, transactions, debts, notes, tasks, bourseTrades, boursePrices, businessSales, inventory, shiftCloses.
@@ -6580,7 +6627,7 @@ function validateBackupPayload(input) {
 }
 
 
-// ===== js/db.js =====
+// === js/db.js ===
 /**
  * IndexedDB storage layer v4 with zero-data-loss v1/v2/v3 -> v4 migration:
  * - Multi-fund (Simple / Advanced / Business / Hidden)
@@ -7093,14 +7140,47 @@ class AccountingDB {
   }
 
   async addBourseTradesBatch(rawTrades = []) {
-    const cleanList = rawTrades.map((t) => validateBourseTrade(t));
+    const existing = await this.getAllBourseTrades();
+    const existingKeys = new Set(
+      existing.map((e) => e.idempotencyKey || `${e.date}|${e.symbol}|${e.side}|${e.quantity}|${e.priceRial}`)
+    );
+    const cleanList = [];
+    for (const raw of rawTrades) {
+      const item = validateBourseTrade(raw);
+      const k = item.idempotencyKey || `${item.date}|${item.symbol}|${item.side}|${item.quantity}|${item.priceRial}`;
+      if (existingKeys.has(k)) continue;
+      existingKeys.add(k);
+      cleanList.push(item);
+    }
+    if (cleanList.length === 0) return [];
     const db = await this.open();
     const tx = db.transaction(STORE_BOURSE_TRADES, 'readwrite');
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE_BOURSE_TRADES);
-    for (const tr of cleanList) store.put(tr);
+    for (const item of cleanList) {
+      store.put(item);
+    }
     await done;
     return cleanList;
+  }
+
+  async deleteBourseTradesByIds(ids = []) {
+    if (!ids.length) return 0;
+    const db = await this.open();
+    const tx = db.transaction(STORE_BOURSE_TRADES, 'readwrite');
+    const done = transactionDone(tx);
+    const store = tx.objectStore(STORE_BOURSE_TRADES);
+    for (const id of ids) store.delete(id);
+    await done;
+    return ids.length;
+  }
+
+  async clearAllBourseTrades() {
+    const db = await this.open();
+    const tx = db.transaction(STORE_BOURSE_TRADES, 'readwrite');
+    const done = transactionDone(tx);
+    tx.objectStore(STORE_BOURSE_TRADES).clear();
+    await done;
   }
 
   async deleteBourseTrade(id) {
@@ -7460,7 +7540,7 @@ class AccountingDB {
 }
 
 
-// ===== js/v4-ui.js =====
+// === js/v4-ui.js ===
 /**
  * Version 4 UI Module:
  * 1. Bourse & Options workspace (بورس و آپشن) + Iranian Brokerage CSV/TSV Importer
@@ -7661,6 +7741,12 @@ function createV4Controller({
     v4El('bourse-unrealized-pnl').className =
       portfolio.totalUnrealizedPnlRial >= 0 ? 'hero-stat-value text-income' : 'hero-stat-value text-expense';
     v4El('bourse-total-fees').textContent = formatMoney(portfolio.totalFeesRial, unit);
+    const cashEl = v4El('bourse-cash-balance');
+    if (cashEl) {
+      cashEl.textContent = portfolio.hasLedgerCashData
+        ? formatMoney(portfolio.cashBalanceRial, unit)
+        : 'داده کافی نیست';
+    }
     v4El('bourse-open-count-badge').textContent = `${toPersianDigits(portfolio.openPositionCount)} نماد باز`;
 
     const posEl = v4El('bourse-positions-list');
@@ -8497,6 +8583,42 @@ function createV4Controller({
     });
     v4El('btn-preview-bourse-import').addEventListener('click', handlePreviewBrokerImport);
     v4El('btn-confirm-bourse-import').addEventListener('click', handleConfirmBrokerImport);
+    v4El('btn-bourse-dedup')?.addEventListener('click', async () => {
+      const { duplicateIds } = deduplicateBourseTrades(state.bourseTrades || []);
+      if (duplicateIds.length === 0) {
+        showToast('هیچ ردیف تکراری در دفتر بورس یافت نشد.');
+        return;
+      }
+      const ok = await confirmAction({
+        title: 'حذف معاملات تکراری بورس',
+        message: `${toPersianDigits(duplicateIds.length)} ردیف تکراری شناسایی شد. حذف و بازمحاسبه شوند؟`,
+        okText: 'حذف تکراری‌ها',
+        danger: true,
+      });
+      if (!ok) return;
+      await db.deleteBourseTradesByIds(duplicateIds);
+      await reloadFromDB();
+      scheduleAutoSync();
+      showToast(`${toPersianDigits(duplicateIds.length)} ردیف تکراری حذف و مانده‌ها اصلاح شد.`);
+    });
+
+    v4El('btn-bourse-clear-all')?.addEventListener('click', async () => {
+      if (!(state.bourseTrades || []).length) {
+        showToast('دفتر بورس خالی است.');
+        return;
+      }
+      const ok = await confirmAction({
+        title: 'پاکسازی کل دفتر بورس',
+        message: 'تمام معاملات و فایل‌های واردشده در بخش بورس پاک شوند تا فایل جدید را تمیز وارد کنید؟ (صندوق‌های شخصی و شوهاز دست‌نخورده می‌مانند)',
+        okText: 'پاکسازی کامل بورس',
+        danger: true,
+      });
+      if (!ok) return;
+      await db.clearAllBourseTrades();
+      await reloadFromDB();
+      scheduleAutoSync();
+      showToast('دفتر بورس پاکسازی شد. اکنون می‌توانید فایل کارگزاری را مجدداً وارد کنید.');
+    });
 
     // Delegated clicks inside Bourse workspace
     v4El('workspace-bourse').addEventListener('click', async (e) => {
@@ -8679,7 +8801,7 @@ function createV4Controller({
 }
 
 
-// ===== js/app.js =====
+// === js/app.js ===
 /**
  * Main UI controller v3:
  * - Two isolated workspaces: Accounting + Notes & Daily Tasks
