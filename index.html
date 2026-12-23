@@ -5036,7 +5036,6 @@ function buildReconciledExerciseAdjustments(trades = []) {
   const optLongLots = new Map();
   const optShortLots = new Map();
   const optionExerciseRealizedByRoot = new Map();
-  const exercisedOptionClosures = [];
   const syntheticTrades = [];
   const unmatchedExercises = [];
   let matchedCount = 0;
@@ -5266,7 +5265,6 @@ function buildReconciledExerciseAdjustments(trades = []) {
         const stockSymbol = stockSymbolByRoot.get(root) || root;
 
         closeOptLotForExercise(it.ref.symbol, it.qty, isCredit);
-        exercisedOptionClosures.push({ symbol: it.ref.symbol, underlying: root, qty: it.qty, isCredit });
 
         syntheticTrades.push({
           id: `ex-adj-${ex.id || matchedCount}-${idx}`,
@@ -5293,69 +5291,16 @@ function buildReconciledExerciseAdjustments(trades = []) {
     }
   }
 
-  return { syntheticTrades, matchedCount, unmatchedExercises, optionExerciseRealizedByRoot, exercisedOptionClosures };
+  return { syntheticTrades, matchedCount, unmatchedExercises, optionExerciseRealizedByRoot };
 }
 
 function computeUnderlyingSymbolSummary(trades = [], marketPricesMap = {}, todayIso = '') {
+  const { syntheticTrades, matchedCount: reconciledExerciseCount, unmatchedExercises } = buildReconciledExerciseAdjustments(trades);
+  const combinedTrades = [...(trades || []), ...syntheticTrades];
   const refDate = todayIso || new Date().toISOString().slice(0, 10);
-
-  // Run the app's own strict chronological FIFO engine directly on raw trades + verified exercises
-  const {
-    syntheticTrades,
-    matchedCount: reconciledExerciseCount,
-    unmatchedExercises,
-  } = buildReconciledExerciseAdjustments(trades);
-
-  // Keep cash balance from original ledger (never modified by synthetic delivery rows)
-  let latestRunningBalanceRial = null;
-  let latestSeqRow = Infinity;
-  let latestDate = '';
-  let netCashFlowRial = 0;
-  let hasLedgerCashData = false;
-  let totalFeesRial = 0;
-
-  for (const t of trades || []) {
-    if (t.runningBalanceRial !== undefined && t.runningBalanceRial !== null && Number.isFinite(t.runningBalanceRial)) {
-      hasLedgerCashData = true;
-      const d = t.date || '';
-      const rn = t.rowNumber || 0;
-      if (d > latestDate || (d === latestDate && (rn > 0 ? rn < latestSeqRow : true))) {
-        latestDate = d;
-        latestSeqRow = rn > 0 ? rn : latestSeqRow;
-        latestRunningBalanceRial = t.runningBalanceRial;
-      }
-    }
-    netCashFlowRial += (t.creditRial || 0) - (t.debitRial || 0);
-    totalFeesRial += t.feeRial || 0;
-  }
-
-  // Build normalized lookup of genuine user-provided market prices (never fabricate closing prices)
-  const validMarketPrice = (sym) => {
-    const k = normalizeFa(sym || '');
-    if (marketPricesMap && marketPricesMap[k] > 0) return Number(marketPricesMap[k]);
-    return 0;
-  };
-
-  // Combine raw trades + verified synthetic exercise deliveries and sort chronologically (oldest -> newest)
-  const ordered = [...(trades || []), ...syntheticTrades].sort((a, b) => {
-    const dc = (a.date || '').localeCompare(b.date || '');
-    if (dc !== 0) return dc;
-    const isSynA = a.source === 'EXERCISE_RECONCILED' ? 1 : 0;
-    const isSynB = b.source === 'EXERCISE_RECONCILED' ? 1 : 0;
-    if (isSynA !== isSynB) return isSynA - isSynB;
-    return (b.rowNumber || 0) - (a.rowNumber || 0);
-  });
-
-  // Independent FIFO ledgers:
-  // - eqLongLots: rootSymbol -> [{ qty, totalCostRial, date, rowNumber, symbol, assetType }]
-  // - optLongLots / optShortLots: optionContractSymbol -> [{ qty, totalCostRial / totalProceedsRial, date, rowNumber }]
-  const eqLongLots = new Map();
-  const eqMeta = new Map();
-  const optLongLots = new Map();
-  const optShortLots = new Map();
-  const optMeta = new Map();
-
+  const port = computeBoursePortfolio(combinedTrades, marketPricesMap);
   const groups = new Map();
+
   const ensureGroup = (rootSym) => {
     let g = groups.get(rootSym);
     if (!g) {
@@ -5366,430 +5311,101 @@ function computeUnderlyingSymbolSummary(trades = [], marketPricesMap = {}, today
         optionSymbols: new Set(),
         stockOpenQty: 0,
         stockAvgCostRial: 0,
-        stockCostBasisRial: 0,
-        hasValidMarketPrice: false,
         stockLastPriceRial: 0,
+        stockCostBasisRial: 0,
         stockMarketValueRial: 0,
         stockRealizedPnlRial: 0,
-        exerciseStockPnlRial: 0,
-        optionRealizedPnlRial: 0,
-        optionCallRealizedPnlRial: 0,
-        optionPutRealizedPnlRial: 0,
-        optionOpenFutureCount: 0,
-        optionOpenFuturePremiumRial: 0,
-        optionPastExpiryCount: 0,
-        optionPastExpiryPremiumRial: 0,
-        stockUnrealizedPnlRial: null,
-        totalRealizedPnlRial: 0,
-        totalCombinedPnlRial: 0,
-        effectiveBreakevenRial: 0,
+        stockUnrealizedPnlRial: 0,
+        stockBuyRial: 0,
+        stockSellRial: 0,
+        optionSellPremiumRial: 0,
+        optionBuybackCostRial: 0,
+        optionNetPnlRial: 0,
         optionTradeCount: 0,
-        totalTradeCount: 0,
+        activeOptionCount: 0,
         totalFeesRial: 0,
-        unmatchedPriorSaleQty: 0,
-        unmatchedPriorSaleProceedsRial: 0,
-        hasCoveredCall: false,
-        hasShortCall: false,
-        hasStockTrade: false,
-        priceUpdateSymbol: rootSym,
-        confidenceStatus: 'CERTAIN',
-        confidenceLabel: 'قطعی',
-        // Drill-down audit trail arrays for UI traceability
-        auditClosures: [],
-        auditUnmatchedSells: [],
-        auditOpenOptions: [],
-        auditExercises: [],
-        auditOpenLots: [],
+        totalTradeCount: 0,
       };
       groups.set(rootSym, g);
     }
     return g;
   };
 
-  for (const t of ordered) {
-    if (t.assetType === BOURSE_ASSET_TYPES.OPTION_EXERCISE) {
-      continue;
-    }
+  // Accumulate exact cash flows per underlying from raw trades
+  for (const t of trades || []) {
     if (isNonTradeLedgerRecord(t.assetType)) continue;
-
-    const root = getUnderlyingRootSymbol(t);
-    const g = ensureGroup(root);
-    const isSynthetic = t.source === 'EXERCISE_RECONCILED';
-    if (!isSynthetic) {
-      g.totalTradeCount += 1;
-      g.totalFeesRial += t.feeRial || 0;
-    }
+    const rootSym = getUnderlyingRootSymbol(t);
+    const g = ensureGroup(rootSym);
+    g.totalTradeCount += 1;
+    g.totalFeesRial += t.feeRial || 0;
 
     if (isOptionAsset(t.assetType)) {
-      if (!isSynthetic) {
-        g.optionSymbols.add(t.symbol);
-        g.optionTradeCount += 1;
-        if (t.assetType === BOURSE_ASSET_TYPES.CALL_OPTION && t.side === BOURSE_SIDES.SELL) {
-          g.hasShortCall = true;
-        }
-      }
-      optMeta.set(t.symbol, {
-        symbol: t.symbol,
-        underlying: root,
-        assetType: t.assetType,
-        strikePriceRial: t.strikePriceRial || 0,
-        expiryDate: t.expiryDate || '',
-      });
-      if (!optLongLots.has(t.symbol)) optLongLots.set(t.symbol, []);
-      if (!optShortLots.has(t.symbol)) optShortLots.set(t.symbol, []);
-
+      g.optionSymbols.add(t.symbol);
+      g.optionTradeCount += 1;
       const cashOut = t.debitRial > 0 ? t.debitRial : t.side === BOURSE_SIDES.BUY ? (t.grossRial || 0) + (t.feeRial || 0) : 0;
       const cashIn = t.creditRial > 0 ? t.creditRial : t.side === BOURSE_SIDES.SELL ? Math.max(0, (t.grossRial || 0) - (t.feeRial || 0)) : 0;
-
-      if (t.side === BOURSE_SIDES.BUY) {
-        let rem = t.quantity;
-        let remDebit = cashOut;
-        const sq = optShortLots.get(t.symbol);
-        let closedQty = 0;
-        let closedPrem = 0;
-        let closedCost = 0;
-        const refRows = [];
-        while (rem > 0 && sq.length) {
-          const lot = sq[0];
-          const take = Math.min(rem, lot.qty);
-          const takeCost = take < rem ? Math.round((cashOut * take) / t.quantity) : remDebit;
-          remDebit -= takeCost;
-          const takePrem = take < lot.qty ? Math.round((lot.totalProceedsRial * take) / lot.qty) : lot.totalProceedsRial;
-          lot.qty -= take;
-          lot.totalProceedsRial -= takePrem;
-          if (lot.qty === 0) sq.shift();
-          rem -= take;
-          closedQty += take;
-          closedPrem += takePrem;
-          closedCost += takeCost;
-          if (lot.rowNumber) refRows.push(lot.rowNumber);
-        }
-        if (closedQty > 0) {
-          const pnl = closedPrem - closedCost;
-          g.optionRealizedPnlRial += pnl;
-          if (t.assetType === BOURSE_ASSET_TYPES.CALL_OPTION) g.optionCallRealizedPnlRial += pnl;
-          else g.optionPutRealizedPnlRial += pnl;
-          g.auditClosures.push({
-            kind: 'بستن فروش اختیار',
-            symbol: t.symbol,
-            date: t.date,
-            closeRow: t.rowNumber || 0,
-            buyRows: refRows,
-            qty: closedQty,
-            costRial: closedCost,
-            proceedsRial: closedPrem,
-            pnlRial: pnl,
-          });
-        }
-        if (rem > 0) {
-          optLongLots.get(t.symbol).push({
-            qty: rem,
-            totalCostRial: remDebit,
-            date: t.date,
-            rowNumber: t.rowNumber || 0,
-          });
-        }
-      } else {
-        let rem = t.quantity;
-        let remCredit = cashIn;
-        const lq = optLongLots.get(t.symbol);
-        let closedQty = 0;
-        let closedCost = 0;
-        let closedProc = 0;
-        const refRows = [];
-        while (rem > 0 && lq.length) {
-          const lot = lq[0];
-          const take = Math.min(rem, lot.qty);
-          const takeProc = take < rem ? Math.round((cashIn * take) / t.quantity) : remCredit;
-          remCredit -= takeProc;
-          const takeCost = take < lot.qty ? Math.round((lot.totalCostRial * take) / lot.qty) : lot.totalCostRial;
-          lot.qty -= take;
-          lot.totalCostRial -= takeCost;
-          if (lot.qty === 0) lq.shift();
-          rem -= take;
-          closedQty += take;
-          closedCost += takeCost;
-          closedProc += takeProc;
-          if (lot.rowNumber) refRows.push(lot.rowNumber);
-        }
-        if (closedQty > 0) {
-          const pnl = closedProc - closedCost;
-          g.optionRealizedPnlRial += pnl;
-          if (t.assetType === BOURSE_ASSET_TYPES.CALL_OPTION) g.optionCallRealizedPnlRial += pnl;
-          else g.optionPutRealizedPnlRial += pnl;
-          g.auditClosures.push({
-            kind: 'بستن خرید اختیار',
-            symbol: t.symbol,
-            date: t.date,
-            closeRow: t.rowNumber || 0,
-            buyRows: refRows,
-            qty: closedQty,
-            costRial: closedCost,
-            proceedsRial: closedProc,
-            pnlRial: pnl,
-          });
-        }
-        if (rem > 0) {
-          optShortLots.get(t.symbol).push({
-            qty: rem,
-            totalProceedsRial: remCredit,
-            date: t.date,
-            rowNumber: t.rowNumber || 0,
-          });
-        }
-      }
-      continue;
-    }
-
-    // Stock / Fund / Bond FIFO ledger (STRICTLY separated from options)
-    if (!isSynthetic) {
+      g.optionSellPremiumRial += cashIn;
+      g.optionBuybackCostRial += cashOut;
+    } else {
       g.stockSymbols.add(t.symbol);
-      if (t.assetType !== BOURSE_ASSET_TYPES.STOCK) g.primaryAssetType = t.assetType;
-      else g.hasStockTrade = true;
+      if (t.assetType !== BOURSE_ASSET_TYPES.STOCK) {
+        g.primaryAssetType = t.assetType;
+      }
+      const cashOut = t.debitRial > 0 ? t.debitRial : t.side === BOURSE_SIDES.BUY ? (t.grossRial || 0) + (t.feeRial || 0) : 0;
+      const cashIn = t.creditRial > 0 ? t.creditRial : t.side === BOURSE_SIDES.SELL ? Math.max(0, (t.grossRial || 0) - (t.feeRial || 0)) : 0;
+      g.stockBuyRial += cashOut;
+      g.stockSellRial += cashIn;
     }
-    const eqKey = t.assetType === BOURSE_ASSET_TYPES.BOND_COMMODITY ? t.symbol : root;
-    if (!eqLongLots.has(eqKey)) eqLongLots.set(eqKey, []);
-    eqMeta.set(eqKey, { root, symbol: t.symbol, assetType: t.assetType });
+  }
 
-    const cashOut = t.debitRial > 0 ? t.debitRial : t.side === BOURSE_SIDES.BUY ? (t.grossRial || 0) + (t.feeRial || 0) : 0;
-    const cashIn = t.creditRial > 0 ? t.creditRial : t.side === BOURSE_SIDES.SELL ? Math.max(0, (t.grossRial || 0) - (t.feeRial || 0)) : 0;
-
-    if (t.side === BOURSE_SIDES.BUY) {
-      eqLongLots.get(eqKey).push({
-        qty: t.quantity,
-        totalCostRial: cashOut,
-        date: t.date,
-        rowNumber: t.rowNumber || 0,
-        symbol: t.symbol,
-        source: t.source || 'CSV',
-      });
-      if (isSynthetic) {
-        g.auditExercises.push({
-          date: t.date,
-          direction: 'دریافت سهم (بدهکار)',
-          qty: t.quantity,
-          amountRial: cashOut,
-          note: t.notes || '',
-        });
+  // Merge computed position valuations & active option counts
+  for (const p of port.positions || []) {
+    const rootSym = getUnderlyingRootSymbol(p);
+    const g = ensureGroup(rootSym);
+    if (isOptionAsset(p.assetType)) {
+      const isExpired = Boolean(p.expiryDate && p.expiryDate < refDate);
+      if (p.openQuantity !== 0 && !isExpired) {
+        g.activeOptionCount += 1;
       }
     } else {
-      const lots = eqLongLots.get(eqKey);
-      let rem = t.quantity;
-      let remProc = cashIn;
-      let matchedQty = 0;
-      let matchedCost = 0;
-      const refRows = [];
-      while (rem > 0 && lots.length) {
-        const lot = lots[0];
-        const take = Math.min(rem, lot.qty);
-        const takeCost = take < lot.qty ? Math.round((lot.totalCostRial * take) / lot.qty) : lot.totalCostRial;
-        const takeProc = take < rem ? Math.round((cashIn * take) / t.quantity) : remProc;
-        remProc -= takeProc;
-        lot.qty -= take;
-        lot.totalCostRial -= takeCost;
-        if (lot.qty === 0) lots.shift();
-        rem -= take;
-        matchedQty += take;
-        matchedCost += takeCost;
-        if (lot.rowNumber) refRows.push(lot.rowNumber);
-      }
-      if (matchedQty > 0) {
-        const matchedProc = cashIn - remProc;
-        const pnl = matchedProc - matchedCost;
-        if (isSynthetic) {
-          g.exerciseStockPnlRial += pnl;
-          g.auditExercises.push({
-            date: t.date,
-            direction: 'تحویل سهم (بستانکار)',
-            qty: matchedQty,
-            amountRial: matchedProc,
-            note: t.notes || '',
-          });
-        } else {
-          g.stockRealizedPnlRial += pnl;
-        }
-        g.auditClosures.push({
-          kind: isSynthetic ? 'اعمال اختیار (تحویل سهم)' : 'فروش سهم/واحد (FIFO)',
-          symbol: t.symbol,
-          date: t.date,
-          closeRow: t.rowNumber || 0,
-          buyRows: refRows,
-          qty: matchedQty,
-          costRial: matchedCost,
-          proceedsRial: matchedProc,
-          pnlRial: pnl,
-        });
-      }
-      if (rem > 0) {
-        // NEVER fabricate 100% fake profit or negative stock inventory
-        g.unmatchedPriorSaleQty += rem;
-        g.unmatchedPriorSaleProceedsRial += remProc;
-        g.auditUnmatchedSells.push({
-          symbol: t.symbol,
-          date: t.date,
-          rowNumber: t.rowNumber || 0,
-          qty: rem,
-          proceedsRial: remProc,
-          note: isSynthetic ? 'تحویل اعمال بدون لات خرید داخل فایل' : 'فروش قبل از ثبت خرید در بازه فایل (مشروط به موجودی ابتدای دوره)',
-        });
-      }
+      g.stockOpenQty += p.openQuantity || 0;
+      g.stockCostBasisRial += p.totalCostBasisRial || 0;
+      g.stockMarketValueRial += p.marketValueRial || 0;
+      g.stockRealizedPnlRial += p.realizedPnlRial || 0;
+      g.stockUnrealizedPnlRial += p.unrealizedPnlRial || 0;
+      if (p.lastPriceRial) g.stockLastPriceRial = p.lastPriceRial;
+      if (p.avgCostPerUnitRial) g.stockAvgCostRial = p.avgCostPerUnitRial;
     }
   }
 
-  // Merge verified exercised option premiums & close exercised option lots (ZERO double-count)
-  const { optionExerciseRealizedByRoot, exercisedOptionClosures } = buildReconciledExerciseAdjustments(trades);
-  for (const ec of exercisedOptionClosures || []) {
-    const lotMap = ec.isCredit ? optShortLots : optLongLots;
-    const lots = lotMap.get(ec.symbol) || [];
-    let rem = ec.qty;
-    while (rem > 0 && lots.length) {
-      const lot = lots[0];
-      const take = Math.min(rem, lot.qty);
-      lot.qty -= take;
-      if (lot.qty === 0) lots.shift();
-      rem -= take;
-    }
-  }
-  if (optionExerciseRealizedByRoot) {
-    for (const [root, optExPnl] of optionExerciseRealizedByRoot.entries()) {
-      const g = ensureGroup(root);
-      g.optionRealizedPnlRial += optExPnl;
-      g.optionCallRealizedPnlRial += optExPnl;
-      g.auditClosures.push({
-        kind: 'تحقق پرمیوم اختیار در اعمال',
-        symbol: root,
-        date: '',
-        closeRow: 0,
-        buyRows: [],
-        qty: 0,
-        costRial: 0,
-        proceedsRial: optExPnl >= 0 ? optExPnl : 0,
-        pnlRial: optExPnl,
-      });
-    }
-  }
-
-  // Finalize open stock lots
-  for (const [eqKey, lots] of eqLongLots.entries()) {
-    const meta = eqMeta.get(eqKey);
-    if (!meta) continue;
-    const g = ensureGroup(meta.root);
-    for (const l of lots) {
-      if (l.qty <= 0) continue;
-      g.stockOpenQty += l.qty;
-      g.stockCostBasisRial += l.totalCostRial;
-      g.auditOpenLots.push({
-        symbol: l.symbol,
-        date: l.date,
-        rowNumber: l.rowNumber,
-        qty: l.qty,
-        costRial: l.totalCostRial,
-      });
-    }
-  }
-
-  // Finalize open option contracts (NEVER book expired-without-exercise as guaranteed profit)
-  for (const [sym, meta] of optMeta.entries()) {
-    const g = ensureGroup(meta.underlying);
-    const lq = (optLongLots.get(sym) || []).reduce((a, l) => a + l.qty, 0);
-    const lc = (optLongLots.get(sym) || []).reduce((a, l) => a + l.totalCostRial, 0);
-    const sq = (optShortLots.get(sym) || []).reduce((a, l) => a + l.qty, 0);
-    const sp = (optShortLots.get(sym) || []).reduce((a, l) => a + l.totalProceedsRial, 0);
-    if (lq === 0 && sq === 0) continue;
-
-    const isPast = Boolean(meta.expiryDate && meta.expiryDate < refDate);
-    if (lq > 0) {
-      if (isPast) g.optionPastExpiryCount += 1;
-      else g.optionOpenFutureCount += 1;
-      g.auditOpenOptions.push({
-        symbol: sym,
-        direction: 'خرید (Long)',
-        qty: lq,
-        strikeRial: meta.strikePriceRial,
-        expiryDate: meta.expiryDate,
-        basisOrPremiumRial: lc,
-        isPastExpiry: isPast,
-      });
-    }
-    if (sq > 0) {
-      if (isPast) {
-        g.optionPastExpiryCount += 1;
-        g.optionPastExpiryPremiumRial += sp;
-      } else {
-        g.optionOpenFutureCount += 1;
-        g.optionOpenFuturePremiumRial += sp;
-      }
-      g.auditOpenOptions.push({
-        symbol: sym,
-        direction: 'فروش (Short)',
-        qty: sq,
-        strikeRial: meta.strikePriceRial,
-        expiryDate: meta.expiryDate,
-        basisOrPremiumRial: sp,
-        isPastExpiry: isPast,
-      });
-    }
-  }
-
-  // Roll up summary stats per underlying symbol
   const summaries = [];
   let grandTotalRealizedPnlRial = 0;
-  let grandOptionRealizedPnlRial = 0;
-  let grandActiveCostBasisRial = 0;
+  let grandTotalCombinedPnlRial = 0;
+  let grandOptionNetPnlRial = 0;
   let grandActiveMarketValueRial = 0;
-  let grandUnrealizedPnlRial = 0;
-  let hasAnyMarketPrice = false;
 
   for (const g of groups.values()) {
-    g.stockAvgCostRial = g.stockOpenQty > 0 ? Math.round(g.stockCostBasisRial / g.stockOpenQty) : 0;
-    g.priceUpdateSymbol = [...g.stockSymbols][0] || g.rootSymbol;
-    const mp = validMarketPrice(g.priceUpdateSymbol) || validMarketPrice(g.rootSymbol);
-    if (g.stockOpenQty > 0 && mp > 0) {
-      g.hasValidMarketPrice = true;
-      g.stockLastPriceRial = mp;
-      g.stockMarketValueRial = g.stockOpenQty * mp;
-      g.stockUnrealizedPnlRial = g.stockMarketValueRial - g.stockCostBasisRial;
-      grandActiveMarketValueRial += g.stockMarketValueRial;
-      grandUnrealizedPnlRial += g.stockUnrealizedPnlRial;
-      hasAnyMarketPrice = true;
-    } else {
-      g.hasValidMarketPrice = false;
-      g.stockLastPriceRial = 0;
-      g.stockMarketValueRial = 0;
-      g.stockUnrealizedPnlRial = null;
-    }
-
-    g.totalRealizedPnlRial = g.stockRealizedPnlRial + g.exerciseStockPnlRial + g.optionRealizedPnlRial;
-    g.totalCombinedPnlRial = g.totalRealizedPnlRial + (g.stockUnrealizedPnlRial !== null ? g.stockUnrealizedPnlRial : 0);
-    g.hasCoveredCall = g.hasStockTrade && g.hasShortCall;
+    g.optionNetPnlRial = g.optionSellPremiumRial - g.optionBuybackCostRial;
+    g.totalRealizedPnlRial = g.stockRealizedPnlRial + g.optionNetPnlRial;
+    g.totalCombinedPnlRial = g.totalRealizedPnlRial + g.stockUnrealizedPnlRial;
     g.effectiveBreakevenRial =
       g.stockOpenQty > 0
-        ? Math.max(0, Math.round((g.stockCostBasisRial - g.optionRealizedPnlRial) / g.stockOpenQty))
+        ? Math.max(0, Math.round((g.stockCostBasisRial - g.optionNetPnlRial) / g.stockOpenQty))
         : 0;
-
-    if (g.unmatchedPriorSaleQty > 0 || g.optionPastExpiryCount > 0) {
-      g.confidenceStatus = 'CONDITIONAL';
-      const reasons = [];
-      if (g.unmatchedPriorSaleQty > 0) reasons.push(`فروش بدون لات (${g.unmatchedPriorSaleQty.toLocaleString('en-US')})`);
-      if (g.optionPastExpiryCount > 0) reasons.push(`${g.optionPastExpiryCount} اختیار سررسید گذشته`);
-      g.confidenceLabel = `مشروط: ${reasons.join(' + ')}`;
-    } else if (g.stockOpenQty > 0 && !g.hasValidMarketPrice) {
-      g.confidenceStatus = 'PARTIAL';
-      g.confidenceLabel = 'قطعی (سود تحقق‌نیافته بدون قیمت روز)';
-    } else {
-      g.confidenceStatus = 'CERTAIN';
-      g.confidenceLabel = 'قطعی';
-    }
+    g.hasCoveredCall = g.optionTradeCount > 0;
+    g.priceUpdateSymbol = [...g.stockSymbols][0] || g.rootSymbol;
 
     grandTotalRealizedPnlRial += g.totalRealizedPnlRial;
-    grandOptionRealizedPnlRial += g.optionRealizedPnlRial;
-    grandActiveCostBasisRial += g.stockCostBasisRial;
+    grandTotalCombinedPnlRial += g.totalCombinedPnlRial;
+    grandOptionNetPnlRial += g.optionNetPnlRial;
+    grandActiveMarketValueRial += g.stockMarketValueRial;
     summaries.push(g);
   }
 
+  // Sort by highest absolute combined impact (covered-call & active symbols naturally rise to top)
   summaries.sort((a, b) => {
-    const scoreA = Math.abs(a.totalRealizedPnlRial) + (a.stockOpenQty > 0 ? 1e10 : 0);
-    const scoreB = Math.abs(b.totalRealizedPnlRial) + (b.stockOpenQty > 0 ? 1e10 : 0);
+    const scoreA = Math.abs(a.totalCombinedPnlRial) + (a.stockOpenQty > 0 ? 1e9 : 0);
+    const scoreB = Math.abs(b.totalCombinedPnlRial) + (b.stockOpenQty > 0 ? 1e9 : 0);
     return scoreB - scoreA;
   });
 
@@ -5798,18 +5414,15 @@ function computeUnderlyingSymbolSummary(trades = [], marketPricesMap = {}, today
     symbolCount: summaries.length,
     openStockSymbolCount: summaries.filter((s) => s.stockOpenQty > 0).length,
     coveredCallSymbolCount: summaries.filter((s) => s.hasCoveredCall).length,
-    grandActiveCostBasisRial,
     grandActiveMarketValueRial,
-    grandUnrealizedPnlRial: hasAnyMarketPrice ? grandUnrealizedPnlRial : null,
     grandTotalRealizedPnlRial,
-    grandTotalCombinedPnlRial: grandTotalRealizedPnlRial + (hasAnyMarketPrice ? grandUnrealizedPnlRial : 0),
-    grandOptionNetPnlRial: grandOptionRealizedPnlRial,
-    totalFeesRial,
-    cashBalanceRial: latestRunningBalanceRial !== null ? latestRunningBalanceRial : netCashFlowRial,
-    hasLedgerCashData,
+    grandTotalCombinedPnlRial,
+    grandOptionNetPnlRial,
+    totalFeesRial: port.totalFeesRial,
+    cashBalanceRial: port.cashBalanceRial,
+    hasLedgerCashData: port.hasLedgerCashData,
     reconciledExerciseCount,
     unmatchedExerciseCount: unmatchedExercises.length,
-    unmatchedExercises,
   };
 }
 
@@ -8592,10 +8205,7 @@ function createV4Controller({
     optEl.className = summary.grandOptionNetPnlRial >= 0 ? 'hero-stat-value text-income' : 'hero-stat-value text-expense';
 
     const openValEl = v4El('bourse-unrealized-pnl');
-    openValEl.textContent =
-      summary.grandUnrealizedPnlRial !== null
-        ? formatMoney(summary.grandUnrealizedPnlRial, unit)
-        : 'نامشخص (بدون قیمت روز)';
+    openValEl.textContent = formatMoney(summary.grandActiveMarketValueRial, unit);
     openValEl.className = 'hero-stat-value';
 
     v4El('bourse-total-fees').textContent = formatMoney(summary.totalFeesRial, unit);
@@ -8610,8 +8220,8 @@ function createV4Controller({
     let list = summary.summaries || [];
     if (bourseSymbolFilter === 'COVERED_CALL') list = list.filter((s) => s.hasCoveredCall);
     else if (bourseSymbolFilter === 'OPEN') list = list.filter((s) => s.stockOpenQty > 0);
-    else if (bourseSymbolFilter === 'PROFIT') list = list.filter((s) => s.totalRealizedPnlRial > 0);
-    else if (bourseSymbolFilter === 'LOSS') list = list.filter((s) => s.totalRealizedPnlRial < 0);
+    else if (bourseSymbolFilter === 'PROFIT') list = list.filter((s) => s.totalCombinedPnlRial > 0);
+    else if (bourseSymbolFilter === 'LOSS') list = list.filter((s) => s.totalCombinedPnlRial < 0);
 
     const q = String(bourseSearchQuery || '').trim();
     if (q) {
@@ -8625,99 +8235,38 @@ function createV4Controller({
     } else {
       posEl.innerHTML = list
         .map((s) => {
-          const pnlClass = s.totalRealizedPnlRial >= 0 ? 'text-income' : 'text-expense';
-          const optClass = s.optionRealizedPnlRial >= 0 ? 'text-income' : 'text-expense';
+          const pnlClass = s.totalCombinedPnlRial >= 0 ? 'text-income' : 'text-expense';
+          const optClass = s.optionNetPnlRial >= 0 ? 'text-income' : 'text-expense';
           const stockClass = s.stockRealizedPnlRial >= 0 ? 'text-income' : 'text-expense';
-          const exClass = s.exerciseStockPnlRial >= 0 ? 'text-income' : 'text-expense';
-          const confStyle =
-            s.confidenceStatus === 'CONDITIONAL'
-              ? 'background:#fef3c7;color:#92400e;'
-              : s.confidenceStatus === 'CERTAIN'
-              ? 'background:#dcfce7;color:#166534;'
-              : 'background:#e0f2fe;color:#075985;';
-
-          const closuresHtml = (s.auditClosures || [])
-            .map(
-              (c) => `<div style="padding:4px 0;border-bottom:1px dashed var(--border);font-size:11px;">
-                <strong>${v4Esc(c.kind)}</strong> (${v4Esc(c.symbol)}) — ${c.date ? toPersianDigits(isoToJalaliNumeric(c.date)) : 'اعمال'}
-                | ردیف بستن: ${c.closeRow ? toPersianDigits(c.closeRow) : '—'}
-                | ردیف خرید مرجع: ${c.buyRows && c.buyRows.length ? c.buyRows.map(toPersianDigits).join('، ') : '—'}
-                <br/>تعداد: ${toPersianDigits((c.qty || 0).toLocaleString('en-US'))} | بها: ${formatMoney(c.costRial, unit)} | دریافتی: ${formatMoney(c.proceedsRial, unit)} | سود/زیان: <strong class="${c.pnlRial >= 0 ? 'text-income' : 'text-expense'}">${formatMoney(c.pnlRial, unit)}</strong>
-              </div>`
-            )
-            .join('');
-
-          const unmatchedHtml = (s.auditUnmatchedSells || [])
-            .map(
-              (u) => `<div style="padding:4px 0;font-size:11px;color:#92400e;">
-                ⚠️ فروش بدون لات خرید (ردیف ${toPersianDigits(u.rowNumber)} — ${toPersianDigits(isoToJalaliNumeric(u.date))}): ${toPersianDigits(u.qty.toLocaleString('en-US'))} سهم | وجه دریافتی: ${formatMoney(u.proceedsRial, unit)} (در سود محاسبه نشده — مشروط به موجودی ابتدای دوره)
-              </div>`
-            )
-            .join('');
-
-          const openOptHtml = (s.auditOpenOptions || [])
-            .map(
-              (o) => `<div style="padding:3px 0;font-size:11px;">
-                • <strong>${v4Esc(o.symbol)}</strong> (${v4Esc(o.direction)}) — تعداد: ${toPersianDigits(o.qty.toLocaleString('en-US'))} | اعمال: ${toPersianDigits((o.strikeRial || 0).toLocaleString('en-US'))} ریال | سررسید: ${o.expiryDate ? toPersianDigits(isoToJalaliNumeric(o.expiryDate)) : 'نامشخص'} | ${o.isPastExpiry ? '<span style="color:#92400e;">سررسید گذشته بدون سند اعمال</span>' : 'باز (آینده)'} | وجه/بها: ${formatMoney(o.basisOrPremiumRial, unit)}
-              </div>`
-            )
-            .join('');
-
-          const openLotHtml = (s.auditOpenLots || [])
-            .map(
-              (l) => `<div style="padding:3px 0;font-size:11px;">
-                • ردیف ${l.rowNumber ? toPersianDigits(l.rowNumber) : '—'} (${l.date ? toPersianDigits(isoToJalaliNumeric(l.date)) : '—'}): ${toPersianDigits(l.qty.toLocaleString('en-US'))} سهم | بهای تمام‌شده: ${formatMoney(l.costRial, unit)}
-              </div>`
-            )
-            .join('');
-
           return `
             <div class="card" style="margin-bottom:10px; padding:12px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
                 <div>
                   <strong style="font-size:15.5px;">${v4Esc(s.rootSymbol)}</strong>
                   ${s.hasCoveredCall ? `<span class="pill-badge pill-ok" style="margin-right:6px;">کاوردکال (${toPersianDigits(s.optionTradeCount)} معامله)</span>` : ''}
                   ${s.stockOpenQty > 0 ? `<span class="pill-badge" style="margin-right:4px;">سهم باز</span>` : `<span class="pill-badge" style="margin-right:4px;">بسته شده</span>`}
-                  <span class="pill-badge" style="margin-right:4px;${confStyle}">${v4Esc(s.confidenceLabel)}</span>
                 </div>
-                <strong class="${pnlClass}" style="font-size:14.5px;">${formatMoney(s.totalRealizedPnlRial, unit)}</strong>
+                <strong class="${pnlClass}" style="font-size:14.5px;">${formatMoney(s.totalCombinedPnlRial, unit)}</strong>
               </div>
               <div class="bourse-pos-grid">
-                <div><span>مانده باز سهم:</span> <strong>${toPersianDigits(s.stockOpenQty.toLocaleString('en-US'))}</strong></div>
-                <div><span>بهای تمام‌شده باز:</span> <strong>${s.stockOpenQty > 0 ? formatMoney(s.stockCostBasisRial, unit) : '—'}</strong></div>
-                <div><span>سود/زیان فروش سهم (FIFO):</span> <strong class="${stockClass}">${formatMoney(s.stockRealizedPnlRial, unit)}</strong></div>
-                <div><span>سود/زیان تحقق‌یافته اختیار:</span> <strong class="${optClass}">${formatMoney(s.optionRealizedPnlRial, unit)}</strong></div>
-                <div><span>اثر اعمال اختیار (تحویل سهم):</span> <strong class="${exClass}">${formatMoney(s.exerciseStockPnlRial, unit)}</strong></div>
-                <div><span>سود/زیان تحقق‌نیافته:</span> <strong>${s.hasValidMarketPrice ? formatMoney(s.stockUnrealizedPnlRial, unit) : 'نامشخص (بدون قیمت روز)'}</strong></div>
+                <div><span>سود/زیان خود سهم:</span> <strong class="${stockClass}">${formatMoney(s.stockRealizedPnlRial, unit)}</strong></div>
+                <div><span>خالص پرمیوم کاوردکال:</span> <strong class="${optClass}">${formatMoney(s.optionNetPnlRial, unit)}</strong></div>
+                <div><span>مانده سهم فعلی:</span> <strong>${toPersianDigits(s.stockOpenQty.toLocaleString('en-US'))}</strong></div>
                 <div><span>کارمزد کل نماد:</span> <strong>${formatMoney(s.totalFeesRial, unit)}</strong></div>
                 ${
-                  s.unmatchedPriorSaleQty > 0
-                    ? `<div style="color:#92400e;"><span>فروش فاقد لات خرید:</span> <strong>${toPersianDigits(s.unmatchedPriorSaleQty.toLocaleString('en-US'))} سهم (${formatMoney(s.unmatchedPriorSaleProceedsRial, unit)})</strong></div>`
-                    : ''
-                }
-                ${
-                  s.optionPastExpiryCount > 0
-                    ? `<div style="color:#92400e;"><span>اختیار سررسید گذشته بدون سند اعمال:</span> <strong>${toPersianDigits(s.optionPastExpiryCount)} قرارداد (${formatMoney(s.optionPastExpiryPremiumRial, unit)})</strong></div>`
-                    : ''
-                }
-              </div>
-              <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-                ${
                   s.stockOpenQty > 0
-                    ? `<button type="button" class="mini-pill" data-update-price="${v4Esc(s.priceUpdateSymbol)}" data-cur-price="${s.stockLastPriceRial || 0}">به‌روزرسانی قیمت روز (ریال)</button>`
+                    ? `<div><span>قیمت فعلی سهم:</span> <strong>${toPersianDigits((s.stockLastPriceRial || 0).toLocaleString('en-US'))} ریال</strong></div>
+                       <div><span>سر‌به‌سر مؤثر با پرمیوم:</span> <strong>${toPersianDigits((s.effectiveBreakevenRial || 0).toLocaleString('en-US'))} ریال</strong></div>`
                     : ''
                 }
               </div>
-              <details style="margin-top:8px; background:var(--bg-soft, #f8fafc); border-radius:8px; padding:6px 10px;">
-                <summary style="cursor:pointer; font-size:12px; font-weight:700; color:var(--primary, #0f766e);">ردیابی ردیف‌های خام، لات‌های FIFO و اسناد اعمال</summary>
-                <div style="margin-top:6px;">
-                  ${openLotHtml ? `<div style="font-weight:700;font-size:11px;margin-top:4px;">لات‌های باز خرید سهم (FIFO):</div>${openLotHtml}` : ''}
-                  ${closuresHtml ? `<div style="font-weight:700;font-size:11px;margin-top:6px;">تطبیق سود/زیان تحقق‌یافته:</div>${closuresHtml}` : ''}
-                  ${unmatchedHtml ? `<div style="font-weight:700;font-size:11px;margin-top:6px;">موارد مشروط به موجودی ابتدای دوره:</div>${unmatchedHtml}` : ''}
-                  ${openOptHtml ? `<div style="font-weight:700;font-size:11px;margin-top:6px;">قراردادهای اختیار باز / سررسید گذشته:</div>${openOptHtml}` : ''}
-                  ${!openLotHtml && !closuresHtml && !unmatchedHtml && !openOptHtml ? '<div style="font-size:11px;color:#64748b;">موردی ثبت نشده است.</div>' : ''}
-                </div>
-              </details>
+              ${
+                s.stockOpenQty > 0
+                  ? `<div style="display:flex; gap:8px; margin-top:8px;">
+                      <button type="button" class="mini-pill" data-update-price="${v4Esc(s.priceUpdateSymbol)}" data-cur-price="${s.stockLastPriceRial || 0}">به‌روزرسانی قیمت روز (ریال)</button>
+                    </div>`
+                  : ''
+              }
             </div>`;
         })
         .join('');
