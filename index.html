@@ -274,6 +274,12 @@ textarea {
   margin-bottom: 2px;
 }
 
+.brand-wrap, #header-unit-toggle {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .hero-stat-value {
   display: block;
   font-size: 12px;
@@ -2663,7 +2669,7 @@ function timingSafeEqual(a, b) {
  * Hashes a user PIN using PBKDF2-SHA256 (100,000 iterations) with a random 16-byte salt.
  */
 async function hashPin(pin) {
-  const clean = String(pin ?? '').trim();
+  const clean = toEnglishDigits(String(pin ?? '')).trim();
   if (!clean) throw new Error('رمز PIN نمی‌تواند خالی باشد.');
   const cryptoObj = getCrypto();
   const salt = cryptoObj.getRandomValues(new Uint8Array(16));
@@ -2675,8 +2681,8 @@ async function hashPin(pin) {
  * Verifies a user PIN against either PBKDF2-v1 or legacy v4 SHA-256 hashes (non-breaking upgrade).
  */
 async function verifyPin(pin, expectedHash) {
-  if (!expectedHash) return true;
-  const clean = String(pin ?? '').trim();
+  if (!expectedHash) return false;
+  const clean = toEnglishDigits(String(pin ?? '')).trim();
   if (!clean) return false;
   const stored = String(expectedHash);
   if (stored.startsWith(`${PIN_KDF_PREFIX}$`)) {
@@ -10084,16 +10090,12 @@ function renderHeaderAndUnits() {
   // Hidden funds lock pill
   const hasHiddenFunds = state.funds.some((f) => f.isHidden);
   const lockBtn = $('header-hidden-lock');
-  if (hasHiddenFunds) {
+  if (hasHiddenFunds && state.hiddenUnlocked) {
     lockBtn.style.display = 'inline-flex';
-    if (state.hiddenUnlocked) {
-      lockBtn.className = 'lock-pill unlocked';
-      lockBtn.textContent = '🔓 مخفی باز';
-    } else {
-      lockBtn.className = 'lock-pill';
-      lockBtn.textContent = '🔒 مخفی';
-    }
+    lockBtn.className = 'lock-pill unlocked';
+    lockBtn.textContent = '🔓 قفل';
   } else {
+    // Stealth mode: keep the hidden button completely invisible while locked
     lockBtn.style.display = 'none';
   }
 
@@ -10443,8 +10445,8 @@ function renderSettings() {
 
   const hiddenCount = state.funds.filter((f) => f.isHidden).length;
   $('pin-status-hint').textContent = state.settings.security?.pinHash
-    ? `رمز PIN فعال است (${toPersianDigits(hiddenCount)} صندوق مخفی؛ وضعیت فعلی: ${state.hiddenUnlocked ? 'باز' : 'قفل'}).`
-    : 'هنوز رمز PIN تعریف نشده است. پیش از مخفی کردن صندوق، یک رمز ۴ تا ۶ رقمی ذخیره کنید.';
+    ? `رمز PIN فعال است (${toPersianDigits(hiddenCount)} صندوق مخفی؛ وضعیت: ${state.hiddenUnlocked ? 'باز' : 'قفل'}). برای باز/قفل مخفیانه، انگشت خود را روی «حسابدار شخصی» یا «واحد: تومان» نگه دارید.`
+    : 'هنوز رمز PIN روی این دستگاه ذخیره نشده است. یک رمز ۴ تا ۶ رقمی ذخیره کنید (برای باز کردن مخفیانه، روی «حسابدار شخصی» یا «واحد: تومان» نگه دارید).';
 
   const gh = state.settings.githubSync;
   $('gh-owner').value = gh.owner || '';
@@ -10665,8 +10667,24 @@ async function toggleHiddenFundsLock() {
   }
   const pinHash = state.settings.security?.pinHash;
   if (!pinHash) {
+    const newPinRaw = await promptSecret({
+      title: 'تنظیم رمز صندوق‌های مخفی',
+      desc: 'روی این دستگاه هنوز رمز PIN ذخیره نشده است. یک رمز ۴ تا ۶ رقمی جدید وارد کنید تا ذخیره شود و صندوق‌های مخفی باز شوند.',
+      placeholder: 'مثلاً 1234',
+      numeric: true,
+    });
+    if (!newPinRaw) return;
+    const cleanNewPin = toEnglishDigits(newPinRaw).trim();
+    if (!/^\d{4,6}$/.test(cleanNewPin)) {
+      showToast('رمز PIN باید بین ۴ تا ۶ رقم عددی باشد.');
+      return;
+    }
+    const createdHash = await hashPin(cleanNewPin);
+    await db.saveSettings({ security: { pinHash: createdHash, failedAttempts: 0, lockedUntilMs: 0 } });
+    state.settings = await db.getSettings();
     state.hiddenUnlocked = true;
     renderAll();
+    showToast('رمز PIN ذخیره شد و صندوق‌های مخفی باز شدند.');
     return;
   }
   const lockState = checkPinLockout(state.settings.security);
@@ -11697,11 +11715,51 @@ function bindEvents() {
   $('btn-open-transfer').addEventListener('click', () => openTxForm(TX_TYPES.TRANSFER));
   $('btn-see-all-tx').addEventListener('click', () => switchTab('ledger'));
 
-  // Hidden lock & sync & unit
+  // Hidden lock & sync & unit (with secret 650ms long-press trigger on brand title & unit pill)
+  let suppressNextUnitClick = false;
+  function bindSecretLongPress(el, onTrigger, suppressClickFlag) {
+    if (!el) return;
+    let timer = null;
+    let moved = false;
+    const cancel = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+    const start = () => {
+      cancel();
+      moved = false;
+      timer = setTimeout(() => {
+        timer = null;
+        if (moved) return;
+        if (suppressClickFlag) suppressNextUnitClick = true;
+        if (navigator.vibrate) {
+          try { navigator.vibrate(30); } catch {}
+        }
+        onTrigger();
+      }, 650);
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchend', cancel, { passive: true });
+    el.addEventListener('touchcancel', cancel, { passive: true });
+    el.addEventListener('touchmove', () => { moved = true; cancel(); }, { passive: true });
+    el.addEventListener('mousedown', start);
+    el.addEventListener('mouseup', cancel);
+    el.addEventListener('mouseleave', cancel);
+    el.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  }
+  bindSecretLongPress(document.querySelector('.brand-wrap'), toggleHiddenFundsLock, false);
+  bindSecretLongPress($('header-unit-toggle'), toggleHiddenFundsLock, true);
+
   $('header-hidden-lock').addEventListener('click', toggleHiddenFundsLock);
   $('btn-toggle-hidden-settings').addEventListener('click', toggleHiddenFundsLock);
   $('header-sync-btn').addEventListener('click', () => runGitHubPush({ silent: false }));
   $('header-unit-toggle').addEventListener('click', async () => {
+    if (suppressNextUnitClick) {
+      suppressNextUnitClick = false;
+      return;
+    }
     const nextUnit =
       state.settings.displayUnit === CURRENCY_UNITS.TOMAN
         ? CURRENCY_UNITS.RIAL
@@ -11714,16 +11772,16 @@ function bindEvents() {
 
   // Save PIN
   $('btn-save-pin').addEventListener('click', async () => {
-    const rawPin = $('input-security-pin').value.trim();
+    const rawPin = toEnglishDigits($('input-security-pin').value).trim();
     if (!/^\d{4,6}$/.test(rawPin)) {
       showToast('رمز PIN باید بین ۴ تا ۶ رقم عددی باشد.');
       return;
     }
     const pinHash = await hashPin(rawPin);
-    await db.saveSettings({ security: { pinHash } });
+    await db.saveSettings({ security: { pinHash, failedAttempts: 0, lockedUntilMs: 0 } });
     $('input-security-pin').value = '';
     await reloadFromDB();
-    showToast('رمز PIN با موفقیت ذخیره شد.');
+    showToast('رمز PIN با موفقیت روی این دستگاه ذخیره شد.');
   });
 
   // Debts
