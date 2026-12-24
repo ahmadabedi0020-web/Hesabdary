@@ -10220,6 +10220,12 @@ function renderHome() {
         .filter((d) => scopeFundId === ALL_FUNDS_FILTER || d.fundId === scopeFundId)
         .map((d) => ({ ...d, rem: computeDebtProgress(d).remainingRial }))
         .filter((d) => d.rem > 0);
+      const unappliedRecs = openRelevant.filter((d) => d.direction === DEBT_DIRECTIONS.RECEIVABLE && !d.initialTxId);
+      const appliedRecRial = openRelevant
+        .filter((d) => d.direction === DEBT_DIRECTIONS.RECEIVABLE && !!d.initialTxId)
+        .reduce((acc, d) => acc + d.rem, 0);
+      const unappliedRecRial = unappliedRecs.reduce((acc, d) => acc + d.rem, 0);
+
       const lines = [];
       if (dSum.receivableRemainingRial > 0) {
         lines.push(`<div class="hero-debt-line"><span>طلب از اعضا (بدهکاران به صندوق):</span><strong>${escapeHtml(formatMoney(dSum.receivableRemainingRial, unit))}</strong></div>`);
@@ -10227,8 +10233,14 @@ function renderHome() {
       if (dSum.payableRemainingRial > 0) {
         lines.push(`<div class="hero-debt-line"><span>بدهی صندوق به دیگران:</span><strong>${escapeHtml(formatMoney(dSum.payableRemainingRial, unit))}</strong></div>`);
       }
-      const netWithDebts = summary.currentBalanceRial + dSum.receivableRemainingRial - dSum.payableRemainingRial;
-      lines.push(`<div class="hero-debt-line"><span>ارزش کل صندوق با احتساب طلب/بدهی:</span><strong>${escapeHtml(formatMoney(netWithDebts, unit))}</strong></div>`);
+      if (unappliedRecRial > 0) {
+        const realAvailableCash = summary.currentBalanceRial - unappliedRecRial - dSum.payableRemainingRial;
+        lines.push(`<div class="hero-debt-line"><span>موجودی واقعی پس از کسر بدهی/قرض:</span><strong>${escapeHtml(formatMoney(realAvailableCash, unit))}</strong></div>`);
+        lines.push(`<div style="margin-top:6px;"><button type="button" id="btn-hero-apply-unapplied-debts" style="width:100%; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.45); background:rgba(255,255,255,0.2); color:#fff; font-weight:700; font-size:12px; cursor:pointer; font-family:inherit;">کسر ${escapeHtml(formatMoney(unappliedRecRial, unit))} از موجودی نقدی صندوق</button></div>`);
+      } else {
+        const totalEquityRial = summary.currentBalanceRial + appliedRecRial - dSum.payableRemainingRial;
+        lines.push(`<div class="hero-debt-line"><span>کل سرمایه صندوق (نقد + طلب − بدهی):</span><strong>${escapeHtml(formatMoney(totalEquityRial, unit))}</strong></div>`);
+      }
       const recNames = openRelevant
         .filter((d) => d.direction === DEBT_DIRECTIONS.RECEIVABLE)
         .slice(0, 4)
@@ -10238,6 +10250,28 @@ function renderHome() {
       }
       heroDebtEl.innerHTML = lines.join('');
       heroDebtEl.style.display = 'block';
+      const applyAllBtn = $('btn-hero-apply-unapplied-debts');
+      if (applyAllBtn) {
+        applyAllBtn.addEventListener('click', async () => {
+          for (const d of unappliedRecs) {
+            const tx = await db.addTransaction({
+              type: TX_TYPES.EXPENSE,
+              fundId: d.fundId,
+              amountRial: d.principalRial,
+              date: d.date || getTodayIso(),
+              payerName: '',
+              title: `پرداخت قرض / طلب از ${d.personName}`,
+              notes: d.notes || 'اعمال قرض روی موجودی نقدی صندوق',
+              linkedDebtId: d.id,
+              idempotencyKey: generateId('idem'),
+            });
+            await db.saveDebt({ ...d, initialTxId: tx.id });
+          }
+          await reloadFromDB();
+          scheduleAutoSync();
+          showToast('مبلغ قرض از موجودی نقدی صندوق کسر شد.');
+        });
+      }
     } else {
       heroDebtEl.innerHTML = '';
       heroDebtEl.style.display = 'none';
