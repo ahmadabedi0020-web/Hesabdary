@@ -280,6 +280,103 @@ textarea {
   -webkit-touch-callout: none;
 }
 
+.att-picker-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.att-pick-btn {
+  flex: 1;
+  min-width: 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--primary, #0F766E);
+  background: rgba(15, 118, 110, 0.06);
+  color: var(--primary, #0F766E);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.att-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.att-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--bg-soft, #f1f5f9);
+  border: 1px solid var(--border, #e2e8f0);
+  font-size: 11px;
+  max-width: 100%;
+  cursor: pointer;
+}
+.att-chip-img {
+  padding: 3px;
+  flex-direction: column;
+  align-items: center;
+  width: 78px;
+}
+.att-thumb {
+  width: 70px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 7px;
+  display: block;
+}
+.att-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.att-chip-img .att-name {
+  max-width: 70px;
+  font-size: 10px;
+  margin-top: 2px;
+}
+.att-remove-btn {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: #dc2626;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-fund-atts {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.25);
+  display: none;
+}
+.hero-fund-atts .att-chip {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+
 .hero-stat-value {
   display: block;
   font-size: 12px;
@@ -1312,6 +1409,7 @@ textarea {
               </div>
             </div>
             <div class="hero-debt-summary" id="hero-debt-summary-row"></div>
+            <div class="hero-fund-atts" id="hero-fund-attachments-row"></div>
           </div>
 
           <div class="quick-actions">
@@ -1722,6 +1820,16 @@ textarea {
           </label>
           <input type="checkbox" id="fund-hidden-checkbox" style="width:20px; height:20px;" />
         </div>
+        <div class="form-group">
+          <label class="field-label">پیوست عکس یا فایل برای صندوق (اختیاری)</label>
+          <div class="att-picker-bar">
+            <label class="att-pick-btn" for="fund-att-photo-input">📷 عکس / گالری</label>
+            <label class="att-pick-btn" for="fund-att-file-input">📎 انتخاب فایل</label>
+          </div>
+          <input type="file" id="fund-att-photo-input" accept="image/*" multiple style="display:none;" />
+          <input type="file" id="fund-att-file-input" multiple style="display:none;" />
+          <div id="fund-att-preview" class="att-grid"></div>
+        </div>
         <div id="fund-form-error" class="alert-box" style="display:none;"></div>
         <button type="submit" class="btn btn-primary btn-full">ذخیره صندوق</button>
       </form>
@@ -1829,6 +1937,16 @@ textarea {
         <div class="multi-toggle-row">
           <label for="note-pinned" style="font-weight:700; font-size:13px; cursor:pointer;">سنجاق در بالای لیست</label>
           <input type="checkbox" id="note-pinned" style="width:20px; height:20px;" />
+        </div>
+        <div class="form-group">
+          <label class="field-label">پیوست عکس یا فایل (اختیاری)</label>
+          <div class="att-picker-bar">
+            <label class="att-pick-btn" for="note-att-photo-input">📷 عکس / گالری</label>
+            <label class="att-pick-btn" for="note-att-file-input">📎 انتخاب فایل</label>
+          </div>
+          <input type="file" id="note-att-photo-input" accept="image/*" multiple style="display:none;" />
+          <input type="file" id="note-att-file-input" multiple style="display:none;" />
+          <div id="note-att-preview" class="att-grid"></div>
         </div>
         <button type="submit" class="btn btn-primary btn-full">ذخیره یادداشت</button>
       </form>
@@ -1943,6 +2061,17 @@ textarea {
           <textarea id="tx-notes" class="field-textarea" placeholder="توضیحات تکمیلی..."></textarea>
         </div>
 
+        <div class="form-group">
+          <label class="field-label">پیوست رسید، عکس یا فایل (اختیاری)</label>
+          <div class="att-picker-bar">
+            <label class="att-pick-btn" for="tx-att-photo-input">📷 عکس / رسید</label>
+            <label class="att-pick-btn" for="tx-att-file-input">📎 انتخاب فایل</label>
+          </div>
+          <input type="file" id="tx-att-photo-input" accept="image/*" multiple style="display:none;" />
+          <input type="file" id="tx-att-file-input" multiple style="display:none;" />
+          <div id="tx-att-preview" class="att-grid"></div>
+        </div>
+
         <div id="tx-form-error" class="alert-box" style="display:none;"></div>
         <button type="submit" class="btn btn-primary btn-full" id="tx-submit-btn">ثبت تراکنش</button>
       </form>
@@ -1960,6 +2089,21 @@ textarea {
       <div class="btn-row" style="margin-top:16px;">
         <button type="button" class="btn btn-secondary" id="btn-detail-edit">ویرایش</button>
         <button type="button" class="btn btn-danger" id="btn-detail-delete">حذف تراکنش</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ATTACHMENT PREVIEW -->
+  <div class="modal-backdrop" id="modal-attachment-preview" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="att-preview-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">مشاهده پیوست</h3>
+        <button type="button" class="close-btn" data-close-modal="modal-attachment-preview" aria-label="بستن">×</button>
+      </div>
+      <div id="att-preview-content" style="text-align:center; margin-bottom:12px;"></div>
+      <div class="btn-row">
+        <a id="att-preview-download" class="btn btn-primary" style="flex:1; text-align:center; text-decoration:none;" download>دانلود / ذخیره فایل</a>
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-attachment-preview">بستن</button>
       </div>
     </div>
   </div>
@@ -2909,6 +3053,28 @@ function generateId(prefix = 'tx') {
   }
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
+const MAX_ATTACHMENTS_PER_ITEM = 8;
+const MAX_ATTACHMENT_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function normalizeAttachments(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const out = [];
+  for (const item of rawList.slice(0, MAX_ATTACHMENTS_PER_ITEM)) {
+    if (!item || typeof item !== 'object') continue;
+    const dataUrl = typeof item.dataUrl === 'string' ? item.dataUrl : '';
+    if (!dataUrl.startsWith('data:')) continue;
+    out.push({
+      id: item.id && typeof item.id === 'string' ? item.id : generateId('att'),
+      name: String(item.name || 'فایل پیوست').trim() || 'فایل پیوست',
+      mime: String(item.mime || 'application/octet-stream').trim(),
+      size: Number.isFinite(Number(item.size)) ? Math.max(0, Math.round(Number(item.size))) : 0,
+      dataUrl,
+      addedAt: item.addedAt && typeof item.addedAt === 'string' ? item.addedAt : new Date().toISOString(),
+    });
+  }
+  return out;
+}
+
 function validateFund(fund) {
   if (!fund || typeof fund !== 'object') {
     throw new Error('ساختار صندوق نامعتبر است.');
@@ -2938,6 +3104,7 @@ function validateFund(fund) {
     mode,
     isHidden: Boolean(fund.isHidden),
     isDefault: Boolean(fund.isDefault),
+    attachments: normalizeAttachments(fund.attachments),
     createdAt: fund.createdAt && typeof fund.createdAt === 'string' ? fund.createdAt : nowIso,
     updatedAt: fund.updatedAt && typeof fund.updatedAt === 'string' ? fund.updatedAt : nowIso,
   };
@@ -3079,6 +3246,7 @@ function validateTransaction(tx) {
       items: [],
       notes: String(tx.notes ?? '').trim(),
       linkedDebtId: tx.linkedDebtId || '',
+      attachments: normalizeAttachments(tx.attachments),
       idempotencyKey:
         tx.idempotencyKey && typeof tx.idempotencyKey === 'string'
           ? tx.idempotencyKey
@@ -3132,6 +3300,7 @@ function validateTransaction(tx) {
     notes: String(tx.notes ?? '').trim(),
     linkedDebtId: tx.linkedDebtId || '',
     linkedSaleId: tx.linkedSaleId || '',
+    attachments: normalizeAttachments(tx.attachments),
     businessCategory: tx.businessCategory || '',
     createdBy: String(tx.createdBy ?? '').trim(),
     idempotencyKey:
@@ -3442,13 +3611,17 @@ function validateNote(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('ساختار یادداشت نامعتبر است.');
   const title = String(raw.title ?? '').trim();
   const body = String(raw.body ?? '').trim();
-  if (!title && !body) throw new Error('عنوان یا متن یادداشت نمی‌تواند خالی باشد.');
+  const attachments = normalizeAttachments(raw.attachments);
+  if (!title && !body && attachments.length === 0) {
+    throw new Error('عنوان، متن یا حداقل یک فایل پیوست برای یادداشت الزامی است.');
+  }
   const now = new Date().toISOString();
   return {
     id: raw.id && typeof raw.id === 'string' ? raw.id : generateId('note'),
-    title: title || 'یادداشت بدون عنوان',
+    title: title || (attachments.length > 0 ? `پیوست (${attachments[0].name})` : 'یادداشت بدون عنوان'),
     body,
     pinned: Boolean(raw.pinned),
+    attachments,
     createdAt: raw.createdAt && typeof raw.createdAt === 'string' ? raw.createdAt : now,
     updatedAt: now,
   };
@@ -10030,6 +10203,189 @@ function getTxPrimaryTitle(tx) {
   return 'خرید و پرداخت';
 }
 
+/* ==================== ATTACHMENTS (PHOTOS & FILES) ==================== */
+const pendingAttachments = {
+  tx: [],
+  fund: [],
+  note: [],
+};
+
+function formatFileSizeFa(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${toPersianDigits(n)} بایت`;
+  if (n < 1024 * 1024) return `${toPersianDigits(Math.round(n / 1024))} کیلوبایت`;
+  return `${toPersianDigits((n / (1024 * 1024)).toFixed(1))} مگابایت`;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('خطا در خواندن فایل.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImageFile(file, maxDim = 1280, quality = 0.78) {
+  return new Promise(async (resolve) => {
+    try {
+      const rawUrl = await readFileAsDataUrl(file);
+      if (file.type === 'image/svg+xml' || file.type === 'image/gif') {
+        resolve({ dataUrl: rawUrl, mime: file.type, size: file.size });
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (!w || !h) {
+            resolve({ dataUrl: rawUrl, mime: file.type || 'image/jpeg', size: file.size });
+            return;
+          }
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const outUrl = canvas.toDataURL('image/jpeg', quality);
+          const approxBytes = Math.round((outUrl.length * 3) / 4);
+          resolve({
+            dataUrl: outUrl,
+            mime: 'image/jpeg',
+            size: Math.min(approxBytes, file.size || approxBytes),
+          });
+        } catch {
+          resolve({ dataUrl: rawUrl, mime: file.type || 'image/jpeg', size: file.size });
+        }
+      };
+      img.onerror = () => resolve({ dataUrl: rawUrl, mime: file.type || 'image/jpeg', size: file.size });
+      img.src = rawUrl;
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function handleAttachmentInputFiles(fileList, bucketKey, previewElId) {
+  const files = Array.from(fileList || []);
+  if (files.length === 0) return;
+  const current = pendingAttachments[bucketKey] || [];
+  let added = 0;
+  for (const file of files) {
+    if (current.length >= MAX_ATTACHMENTS_PER_ITEM) {
+      showToast(`حداکثر ${toPersianDigits(MAX_ATTACHMENTS_PER_ITEM)} پیوست برای هر مورد مجاز است.`);
+      break;
+    }
+    const isImg = (file.type || '').startsWith('image/');
+    if (!isImg && file.size > MAX_ATTACHMENT_FILE_BYTES) {
+      showToast(`حجم فایل «${file.name}» بیش از ۵ مگابایت است.`);
+      continue;
+    }
+    let dataUrl = '';
+    let mime = file.type || 'application/octet-stream';
+    let size = file.size || 0;
+    if (isImg) {
+      const compressed = await compressImageFile(file);
+      if (!compressed || !compressed.dataUrl) continue;
+      dataUrl = compressed.dataUrl;
+      mime = compressed.mime;
+      size = compressed.size;
+    } else {
+      try {
+        dataUrl = await readFileAsDataUrl(file);
+      } catch {
+        continue;
+      }
+    }
+    current.push({
+      id: generateId('att'),
+      name: file.name || (isImg ? 'photo.jpg' : 'file'),
+      mime,
+      size,
+      dataUrl,
+      addedAt: new Date().toISOString(),
+    });
+    added += 1;
+  }
+  setPendingAttachments(bucketKey, previewElId, current);
+  if (added > 0) {
+    showToast(`${toPersianDigits(added)} پیوست آماده ذخیره شد.`);
+  }
+}
+
+function openAttachmentPreview(att) {
+  if (!att || !att.dataUrl) return;
+  const isImg = (att.mime || '').startsWith('image/') || att.dataUrl.startsWith('data:image/');
+  $('att-preview-title').textContent = att.name || 'فایل پیوست';
+  const dl = $('att-preview-download');
+  dl.href = att.dataUrl;
+  dl.setAttribute('download', att.name || 'attachment');
+  const box = $('att-preview-content');
+  if (isImg) {
+    box.innerHTML = `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" style="max-width:100%; max-height:62vh; border-radius:10px; object-fit:contain; border:1px solid var(--border);" /><div style="font-size:12px; color:var(--text-muted); margin-top:6px;">${escapeHtml(att.name)} · ${escapeHtml(formatFileSizeFa(att.size))}</div>`;
+  } else {
+    box.innerHTML = `<div style="padding:20px 12px; background:var(--bg-soft, #f8fafc); border-radius:12px; border:1px solid var(--border);"><div style="font-size:36px; margin-bottom:8px;">📄</div><div style="font-weight:800; font-size:14px; word-break:break-word;">${escapeHtml(att.name)}</div><div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${escapeHtml(formatFileSizeFa(att.size))}</div></div>`;
+  }
+  openModal('modal-attachment-preview');
+}
+
+function renderAttachmentGrid(containerEl, list, opts = {}) {
+  if (!containerEl) return;
+  containerEl.innerHTML = '';
+  const items = Array.isArray(list) ? list : [];
+  items.forEach((att) => {
+    const isImg = (att.mime || '').startsWith('image/') || (att.dataUrl || '').startsWith('data:image/');
+    const chip = document.createElement('div');
+    chip.className = isImg ? 'att-chip att-chip-img' : 'att-chip';
+    if (isImg) {
+      chip.innerHTML = `<img class="att-thumb" src="${att.dataUrl}" alt="${escapeHtml(att.name)}" /><span class="att-name">${escapeHtml(att.name)}</span>`;
+    } else {
+      chip.innerHTML = `<span>📎</span><span class="att-name">${escapeHtml(att.name)}</span>`;
+    }
+    chip.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openAttachmentPreview(att);
+    });
+    if (opts.removable && typeof opts.onRemove === 'function') {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'att-remove-btn';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', 'حذف پیوست');
+      rm.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        opts.onRemove(att.id);
+      });
+      chip.appendChild(rm);
+    }
+    containerEl.appendChild(chip);
+  });
+}
+
+function setPendingAttachments(bucketKey, previewElId, initialList) {
+  pendingAttachments[bucketKey] = normalizeAttachments(initialList);
+  const redraw = () => {
+    renderAttachmentGrid($(previewElId), pendingAttachments[bucketKey], {
+      removable: true,
+      onRemove: (attId) => {
+        pendingAttachments[bucketKey] = pendingAttachments[bucketKey].filter((a) => a.id !== attId);
+        redraw();
+      },
+    });
+  };
+  redraw();
+}
+
 function createTxCardElement(tx) {
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -10047,6 +10403,9 @@ function createTxCardElement(tx) {
   if (!isIncome && !isTransfer && tx.merchantName) subParts.push(escapeHtml(tx.merchantName));
   if (!isIncome && !isTransfer && tx.items && tx.items.length > 0) {
     subParts.push(escapeHtml(`${toPersianDigits(tx.items.length)} قلم کالا`));
+  }
+  if (Array.isArray(tx.attachments) && tx.attachments.length > 0) {
+    subParts.push(`<span class="fund-tag">📎 ${toPersianDigits(tx.attachments.length)} پیوست</span>`);
   }
 
   let signedAmount = tx.amountRial;
@@ -10280,7 +10639,20 @@ function renderHome() {
     }
   }
 
-  const debtBanner = $('home-debts-banner');
+  const heroFundAttsEl = $('hero-fund-attachments-row');
+  if (heroFundAttsEl) {
+    const fAtts = activeFundObj && Array.isArray(activeFundObj.attachments) ? activeFundObj.attachments : [];
+    if (scopeFundId !== ALL_FUNDS_FILTER && fAtts.length > 0) {
+      heroFundAttsEl.style.display = 'block';
+      heroFundAttsEl.innerHTML = '<div style="font-size:11px; opacity:0.88; margin-bottom:4px;">پیوست‌های صندوق:</div><div class="att-grid" id="hero-fund-atts-grid"></div>';
+      renderAttachmentGrid($('hero-fund-atts-grid'), fAtts, { removable: false });
+    } else {
+      heroFundAttsEl.style.display = 'none';
+      heroFundAttsEl.innerHTML = '';
+    }
+  }
+
+    const debtBanner = $('home-debts-banner');
   if (showAdvancedDebts || hasOpenDebts) {
     debtBanner.style.display = 'block';
     $('home-receivable-total').textContent = formatMoney(dSum.receivableRemainingRial, unit);
@@ -10426,6 +10798,7 @@ function renderSettings() {
         <div style="font-weight:800; font-size:14px;">
           ${f.isHidden ? '🔒 ' : ''}${escapeHtml(f.name)}
           <span class="fund-tag">${modeLabel}</span>
+          ${Array.isArray(f.attachments) && f.attachments.length > 0 ? `<span class="fund-tag">📎 ${toPersianDigits(f.attachments.length)} پیوست</span>` : ''}
         </div>
         <div style="font-size:12px; color:var(--text-muted);">
           مانده: <strong>${escapeHtml(formatMoney(sum.currentBalanceRial, unit))}</strong>
@@ -10559,7 +10932,11 @@ function renderNotesWorkspace() {
           </div>
         </div>
         ${note.body ? `<p style="margin:6px 0 0; font-size:13px; color:var(--text-muted); white-space:pre-wrap;">${escapeHtml(note.body)}</p>` : ''}
+        <div class="att-grid note-att-grid"></div>
       `;
+      if (Array.isArray(note.attachments) && note.attachments.length > 0) {
+        renderAttachmentGrid(card.querySelector('.note-att-grid'), note.attachments, { removable: false });
+      }
       card.querySelector('.btn-edit-note').addEventListener('click', () => openNoteModal(note));
       card.querySelector('.btn-del-note').addEventListener('click', async () => {
         const ok = await showConfirm({
@@ -11153,6 +11530,7 @@ function openFundFormModal(existingFund = null) {
     : '0';
   $('fund-mode').value = isEdit ? existingFund.mode || FUND_MODES.SIMPLE : FUND_MODES.SIMPLE;
   $('fund-hidden-checkbox').checked = isEdit ? Boolean(existingFund.isHidden) : false;
+  setPendingAttachments('fund', 'fund-att-preview', isEdit ? existingFund.attachments : []);
   updateFundOpeningPreview();
   openModal('modal-fund-form');
 }
@@ -11198,8 +11576,9 @@ async function handleFundFormSubmit(event) {
   }
 
   try {
+    const fundAttachments = normalizeAttachments(pendingAttachments.fund);
     if (id) {
-      await db.updateFund({ id, name, openingBalanceRial: openingRial, mode, isHidden });
+      await db.updateFund({ id, name, openingBalanceRial: openingRial, mode, isHidden, attachments: fundAttachments });
       showToast('صندوق با موفقیت ویرایش شد.');
     } else {
       const created = await db.addFund({
@@ -11207,6 +11586,7 @@ async function handleFundFormSubmit(event) {
         openingBalanceRial: openingRial,
         mode,
         isHidden,
+        attachments: fundAttachments,
       });
       if (isHidden) state.hiddenUnlocked = true;
       await db.saveSettings({ activeFundId: created.id });
@@ -11249,6 +11629,7 @@ function openNoteModal(existing = null) {
   $('note-title').value = existing ? existing.title : '';
   $('note-body').value = existing ? existing.body : '';
   $('note-pinned').checked = existing ? Boolean(existing.pinned) : false;
+  setPendingAttachments('note', 'note-att-preview', existing ? existing.attachments : []);
   openModal('modal-note-form');
 }
 
@@ -11401,6 +11782,7 @@ function openTxForm(type, existingTx = null) {
     toggleMultiItemMode(false);
   }
 
+  setPendingAttachments('tx', 'tx-att-preview', isEdit ? existingTx.attachments : []);
   updateTxAmountPreview();
   openModal('modal-tx-form');
 }
@@ -11461,7 +11843,13 @@ function openTxDetailModal(txId) {
       </div>
     `;
   }
+  if (Array.isArray(tx.attachments) && tx.attachments.length > 0) {
+    html += `<div style="margin-top:12px;"><div style="font-weight:800; font-size:13px; margin-bottom:6px;">پیوست‌ها (${toPersianDigits(tx.attachments.length)})</div><div id="tx-detail-atts-grid" class="att-grid"></div></div>`;
+  }
   $('tx-detail-body').innerHTML = html;
+  if (Array.isArray(tx.attachments) && tx.attachments.length > 0) {
+    renderAttachmentGrid($('tx-detail-atts-grid'), tx.attachments, { removable: false });
+  }
   openModal('modal-tx-detail');
 }
 
@@ -11545,6 +11933,7 @@ async function handleTxFormSubmit(event) {
       date,
       title: 'انتقال وجه بین صندوق‌ها',
       notes: $('tx-notes').value.trim(),
+      attachments: normalizeAttachments(pendingAttachments.tx),
       idempotencyKey: $('tx-idempotency-key').value || generateId('idem'),
     };
   } else {
@@ -11560,6 +11949,7 @@ async function handleTxFormSubmit(event) {
       merchantName: !isIncome ? $('tx-merchant').value.trim() : '',
       items,
       notes: $('tx-notes').value.trim(),
+      attachments: normalizeAttachments(pendingAttachments.tx),
       idempotencyKey: $('tx-idempotency-key').value || generateId('idem'),
     };
     if (!isIncome && !candidate.title && !candidate.merchantName && items.length === 0) {
@@ -11823,8 +12213,9 @@ function bindEvents() {
     const id = $('note-id').value;
     const title = $('note-title').value.trim();
     const body = $('note-body').value.trim();
-    if (!title && !body) {
-      showToast('عنوان یا متن یادداشت را وارد کنید.');
+    const noteAttachments = normalizeAttachments(pendingAttachments.note);
+    if (!title && !body && noteAttachments.length === 0) {
+      showToast('عنوان، متن یا حداقل یک عکس/فایل وارد کنید.');
       return;
     }
     await db.saveNote({
@@ -11832,6 +12223,7 @@ function bindEvents() {
       title,
       body,
       pinned: $('note-pinned').checked,
+      attachments: noteAttachments,
     });
     closeModal('modal-note-form');
     await reloadFromDB();
@@ -11839,7 +12231,24 @@ function bindEvents() {
     showToast('یادداشت ذخیره شد.');
   });
 
-  // Modals close
+  // Attachment file & photo inputs (Tx, Fund, Note)
+  [
+    ['tx-att-photo-input', 'tx', 'tx-att-preview'],
+    ['tx-att-file-input', 'tx', 'tx-att-preview'],
+    ['fund-att-photo-input', 'fund', 'fund-att-preview'],
+    ['fund-att-file-input', 'fund', 'fund-att-preview'],
+    ['note-att-photo-input', 'note', 'note-att-preview'],
+    ['note-att-file-input', 'note', 'note-att-preview'],
+  ].forEach(([inputId, bucket, previewId]) => {
+    const el = $(inputId);
+    if (!el) return;
+    el.addEventListener('change', async (ev) => {
+      await handleAttachmentInputFiles(ev.target.files, bucket, previewId);
+      ev.target.value = '';
+    });
+  });
+
+    // Modals close
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
   });
